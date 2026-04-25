@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BloodLink – Save Lives with Live Donor Matching</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<style>
+:root {
+  --red:#E8162B; --red-dark:#9B0E1E; --red-glow:rgba(232,22,43,0.25);
+  --border:rgba(232,22,43,0.18); --success:#2ECC71; --warning:#F39C12;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#0F0A0A;color:#fff;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");opacity:0.4;}
+
+/* ── PAGE SYSTEM ── */
+.page{display:none;min-height:100vh;}
+.page.active{display:block;}
+
+/* ══════════════════════════════════════════════════
+   PAGE 1 · INDEX
+══════════════════════════════════════════════════ */
+#page-index{
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(232,22,43,0.22) 0%,transparent 70%),#0F0A0A;
+  position:relative;overflow:hidden;
+}
+
+/* Animated background grid on index */
+#page-index::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(232,22,43,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(232,22,43,0.04) 1px,transparent 1px);
+  background-size:60px 60px;
+  animation:gridShift 20s linear infinite;
+}
+@keyframes gridShift{0%{background-position:0 0;}100%{background-position:60px 60px;}}
+
+/* Blood drops — many more, varying sizes */
+.hero-bg-drops{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;}
+.drop{position:absolute;font-size:clamp(40px,8vw,100px);animation:floatDrop 8s ease-in-out infinite;}
+
+.drop:nth-child(1) {top:3%;  left:3%;   font-size:90px; animation-delay:0s;   opacity:0.07;}
+.drop:nth-child(2) {top:8%;  right:6%;  font-size:60px; animation-delay:1.2s; opacity:0.05;}
+.drop:nth-child(3) {top:20%; left:15%;  font-size:50px; animation-delay:2.4s; opacity:0.06;}
+.drop:nth-child(4) {top:18%; right:20%; font-size:80px; animation-delay:0.8s; opacity:0.04;}
+.drop:nth-child(5) {top:40%; left:5%;   font-size:70px; animation-delay:3.2s; opacity:0.05;}
+.drop:nth-child(6) {top:35%; right:3%;  font-size:55px; animation-delay:1.8s; opacity:0.07;}
+.drop:nth-child(7) {top:55%; left:30%;  font-size:45px; animation-delay:4.0s; opacity:0.04;}
+.drop:nth-child(8) {top:60%; right:25%; font-size:85px; animation-delay:2.0s; opacity:0.05;}
+.drop:nth-child(9) {top:70%; left:10%;  font-size:65px; animation-delay:0.4s; opacity:0.06;}
+.drop:nth-child(10){top:75%; right:10%; font-size:50px; animation-delay:3.6s; opacity:0.04;}
+.drop:nth-child(11){top:82%; left:45%;  font-size:75px; animation-delay:1.0s; opacity:0.05;}
+.drop:nth-child(12){top:88%; right:40%; font-size:55px; animation-delay:2.8s; opacity:0.06;}
+.drop:nth-child(13){top:45%; left:50%;  font-size:40px; animation-delay:5.0s; opacity:0.04;}
+.drop:nth-child(14){top:25%; left:60%;  font-size:60px; animation-delay:1.6s; opacity:0.05;}
+.drop:nth-child(15){top:65%; left:70%;  font-size:50px; animation-delay:4.5s; opacity:0.04;}
+
+@keyframes floatDrop{
+  0%,100%{transform:translateY(0) rotate(-10deg) scale(1);}
+  33%{transform:translateY(-25px) rotate(8deg) scale(1.05);}
+  66%{transform:translateY(-10px) rotate(-5deg) scale(0.97);}
+}
+
+/* falling blood drop animation */
+.falling-drop{
+  position:absolute;top:-60px;font-size:28px;opacity:0;
+  animation:fallDown linear infinite;pointer-events:none;
+}
+@keyframes fallDown{
+  0%{transform:translateY(0) rotate(-15deg);opacity:0.7;}
+  80%{opacity:0.5;}
+  100%{transform:translateY(110vh) rotate(15deg);opacity:0;}
+}
+
+.hero-nav{display:flex;align-items:center;justify-content:space-between;padding:28px 48px;position:relative;z-index:2;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:#E8162B;letter-spacing:3px;cursor:pointer;}
+.logo span{color:#fff;}
+.logo:hover{opacity:0.85;transition:opacity 0.2s;}
+.hero-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:80px 24px 60px;}
+.pulse-drop{width:90px;height:90px;background:var(--red);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px var(--red-glow),0 0 80px rgba(232,22,43,0.1);margin-bottom:36px;animation:pulseDrop 2s ease-in-out infinite;}
+.pulse-drop i{transform:rotate(45deg);font-size:36px;color:#fff;}
+@keyframes pulseDrop{0%,100%{box-shadow:0 0 40px var(--red-glow),0 0 80px rgba(232,22,43,0.1);}50%{box-shadow:0 0 60px rgba(232,22,43,0.5),0 0 120px rgba(232,22,43,0.2);}}
+.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,9vw,7rem);line-height:0.95;letter-spacing:4px;margin-bottom:16px;}
+.hero-title .red{color:var(--red);}
+.hero-sub{font-size:1.1rem;color:rgba(255,255,255,0.6);letter-spacing:2px;text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:40px;}
+.hero-statements{max-width:600px;margin:0 auto 52px;display:flex;flex-direction:column;gap:14px;}
+.stmt{background:rgba(232,22,43,0.08);border:1px solid var(--border);border-radius:50px;padding:14px 32px;font-size:1rem;color:rgba(255,255,255,0.85);backdrop-filter:blur(10px);transition:all 0.3s;}
+.stmt:hover{background:rgba(232,22,43,0.18);border-color:var(--red);transform:translateX(4px);}
+.stmt i{color:var(--red);margin-right:10px;}
+.hero-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+.btn-blood{padding:16px 44px;font-size:1rem;font-weight:700;border-radius:4px;cursor:pointer;transition:all 0.25s;border:none;letter-spacing:1px;text-transform:uppercase;}
+.btn-primary-blood{background:var(--red);color:#fff;box-shadow:0 0 24px rgba(232,22,43,0.4);}
+.btn-primary-blood:hover{background:var(--red-dark);transform:translateY(-2px);box-shadow:0 6px 32px rgba(232,22,43,0.5);}
+.btn-outline-blood{background:transparent;color:#fff;border:2px solid rgba(255,255,255,0.3);}
+.btn-outline-blood:hover{border-color:#fff;background:rgba(255,255,255,0.06);transform:translateY(-2px);}
+.feature-strip{display:flex;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:60px;position:relative;z-index:2;}
+.feat{flex:1;min-width:200px;padding:32px 24px;text-align:center;border-right:1px solid var(--border);}
+.feat:last-child{border-right:none;}
+.feat i{font-size:1.8rem;color:var(--red);margin-bottom:12px;display:block;}
+.feat h4{font-size:0.85rem;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.5);}
+
+/* ══════════════════════════════════════════════════
+   AUTH PAGES — unique animated background
+══════════════════════════════════════════════════ */
+.auth-page{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px;
+  position:relative;overflow:hidden;
+}
+/* Register page — heartbeat lines background */
+#page-register .auth-page::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 30% 50%,rgba(232,22,43,0.12) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 40% at 80% 80%,rgba(232,22,43,0.06) 0%,transparent 70%),
+    #0F0A0A;
+  z-index:0;
+}
+#page-register .auth-page::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:repeating-linear-gradient(
+    0deg,
+    transparent,transparent 39px,
+    rgba(232,22,43,0.04) 39px,rgba(232,22,43,0.04) 40px
+  ),repeating-linear-gradient(
+    90deg,
+    transparent,transparent 39px,
+    rgba(232,22,43,0.03) 39px,rgba(232,22,43,0.03) 40px
+  );
+  animation:pulseGrid 4s ease-in-out infinite;
+}
+@keyframes pulseGrid{0%,100%{opacity:0.5;}50%{opacity:1;}}
+#page-register .auth-card{position:relative;z-index:1;}
+
+/* Login page — radial ripple background */
+#page-login .auth-page::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:#0F0A0A;
+}
+#page-login .auth-page::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 70% 30%, rgba(232,22,43,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 20% 70%, rgba(155,14,30,0.1) 0%, transparent 45%);
+  animation:rippleShift 6s ease-in-out infinite alternate;
+}
+@keyframes rippleShift{0%{transform:scale(1);}100%{transform:scale(1.15);}}
+.login-orbs{position:absolute;inset:0;pointer-events:none;z-index:0;}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);animation:orbFloat 8s ease-in-out infinite;}
+.orb1{width:300px;height:300px;background:rgba(232,22,43,0.08);top:-50px;left:-80px;animation-delay:0s;}
+.orb2{width:200px;height:200px;background:rgba(155,14,30,0.1);bottom:50px;right:-60px;animation-delay:3s;}
+.orb3{width:150px;height:150px;background:rgba(232,22,43,0.06);bottom:30%;left:10%;animation-delay:1.5s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}50%{transform:translate(20px,-30px);}}
+#page-login .auth-card{position:relative;z-index:1;}
+
+.auth-card{width:100%;max-width:520px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:44px 40px;backdrop-filter:blur(20px);box-shadow:0 24px 80px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.05);}
+.auth-logo{text-align:center;margin-bottom:32px;}
+.auth-logo .pulse-drop{margin:0 auto 16px;width:60px;height:60px;}
+.auth-logo .pulse-drop i{font-size:24px;}
+.auth-title{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:3px;text-align:center;margin-bottom:6px;}
+.auth-sub{color:rgba(255,255,255,0.45);font-size:0.85rem;text-align:center;margin-bottom:32px;font-family:'Space Mono',monospace;}
+.form-group{margin-bottom:20px;}
+.form-label{font-size:0.78rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.55);margin-bottom:8px;display:block;}
+.form-control,.form-select{width:100%;padding:13px 16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#fff;font-size:0.95rem;font-family:'DM Sans',sans-serif;transition:all 0.2s;outline:none;}
+.form-control::placeholder{color:rgba(255,255,255,0.25);}
+.form-control:focus,.form-select:focus{border-color:var(--red);background:rgba(232,22,43,0.06);box-shadow:0 0 0 3px rgba(232,22,43,0.12);}
+.form-control.error{border-color:#ff4444;}
+.form-select option{background:#1A1A1A;color:#fff;}
+.field-error{color:#ff6b6b;font-size:0.78rem;margin-top:5px;display:none;}
+.field-error.show{display:block;}
+.password-wrap{position:relative;}
+.toggle-pw{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:rgba(255,255,255,0.4);cursor:pointer;font-size:0.9rem;}
+.pw-bar{height:4px;border-radius:2px;background:rgba(255,255,255,0.1);overflow:hidden;margin-top:8px;}
+.pw-fill{height:100%;width:0;transition:width 0.3s,background 0.3s;border-radius:2px;}
+.pw-label{font-size:0.75rem;margin-top:4px;}
+.btn-submit{width:100%;padding:15px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:2px;transition:all 0.25s;margin-top:8px;}
+.btn-submit:hover{background:var(--red-dark);transform:translateY(-1px);box-shadow:0 8px 24px rgba(232,22,43,0.4);}
+.btn-submit:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+.auth-switch{text-align:center;margin-top:24px;font-size:0.88rem;color:rgba(255,255,255,0.45);}
+.auth-switch a{color:var(--red);cursor:pointer;text-decoration:none;font-weight:600;}
+.auth-switch a:hover{text-decoration:underline;}
+.steps-indicator{display:flex;gap:8px;margin-bottom:28px;}
+.step-dot{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.1);transition:all 0.3s;}
+.step-dot.done{background:var(--red);}
+
+/* ── POPUP ── */
+.popup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.popup-overlay.show{display:flex;}
+.popup-box{background:#1A0A0A;border:1px solid var(--red);border-radius:16px;padding:44px;text-align:center;max-width:380px;width:90%;box-shadow:0 0 60px rgba(232,22,43,0.3),0 24px 60px rgba(0,0,0,0.6);animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes popIn{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.popup-icon{font-size:3.5rem;margin-bottom:16px;}
+.popup-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;margin-bottom:8px;}
+.popup-msg{color:rgba(255,255,255,0.6);font-size:0.9rem;margin-bottom:28px;}
+.popup-btn{padding:12px 36px;background:var(--red);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;letter-spacing:1px;font-size:0.9rem;}
+
+/* ══════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════ */
+#page-dashboard{background:#0F0A0A;min-height:100vh;position:relative;}
+
+/* Dashboard animated background — subtle DNA helix feel */
+#page-dashboard::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(232,22,43,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 0% 100%, rgba(155,14,30,0.06) 0%, transparent 50%),
+    #0F0A0A;
+}
+#page-dashboard::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(232,22,43,0.03) 0%, transparent 30%),
+    radial-gradient(circle at 80% 80%, rgba(232,22,43,0.03) 0%, transparent 30%);
+  animation:dashBg 12s ease-in-out infinite alternate;
+}
+@keyframes dashBg{0%{opacity:0.4;}100%{opacity:1;}}
+
+.dash-nav{background:rgba(15,10,10,0.97);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);height:64px;}
+.dash-nav .logo{margin-right:auto;font-size:1.4rem;cursor:pointer;}
+.dash-nav .logo:hover{opacity:0.8;transition:opacity 0.2s;}
+.nav-items{display:flex;align-items:center;gap:4px;overflow-x:auto;flex:1;}
+.nav-item{padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:500;color:rgba(255,255,255,0.5);transition:all 0.2s;display:flex;align-items:center;gap:8px;border:none;background:none;white-space:nowrap;}
+.nav-item:hover,.nav-item.active{color:#fff;background:rgba(232,22,43,0.12);}
+.nav-item.active{color:var(--red);}
+.nav-avatar{width:36px;height:36px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.9rem;cursor:pointer;margin-left:12px;flex-shrink:0;}
+.logout-btn{padding:8px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;color:rgba(255,255,255,0.4);background:none;border:1px solid rgba(255,255,255,0.1);transition:all 0.2s;margin-left:8px;flex-shrink:0;}
+.logout-btn:hover{color:#fff;border-color:var(--red);}
+.dash-content{padding:32px;display:none;position:relative;z-index:1;}
+.dash-content.active{display:block;}
+
+/* ── WELCOME BANNER ── */
+.welcome-banner{background:linear-gradient(135deg,rgba(232,22,43,0.15) 0%,rgba(232,22,43,0.04) 100%);border:1px solid var(--border);border-radius:16px;padding:36px;margin-bottom:32px;position:relative;overflow:hidden;}
+.welcome-banner::before{content:'🩸';position:absolute;right:32px;top:50%;transform:translateY(-50%);font-size:80px;opacity:0.15;}
+.welcome-banner h2{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:2px;margin-bottom:6px;}
+.welcome-banner p{color:rgba(255,255,255,0.5);font-size:0.9rem;}
+.quick-info{background:rgba(232,22,43,0.06);border:1px solid var(--border);border-radius:12px;padding:24px;margin-top:16px;}
+.quick-info p{color:rgba(255,255,255,0.65);font-size:0.88rem;line-height:1.7;}
+.quick-info i{color:var(--red);margin-right:6px;}
+
+/* ── DASH GRID ── */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;}
+.dash-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:28px 24px;cursor:pointer;transition:all 0.25s;text-align:center;position:relative;overflow:hidden;}
+.dash-card::before{content:'';position:absolute;inset:0;background:var(--red);opacity:0;transition:opacity 0.25s;}
+.dash-card:hover::before{opacity:0.06;}
+.dash-card:hover{border-color:var(--red);transform:translateY(-3px);box-shadow:0 12px 32px rgba(232,22,43,0.15);}
+.dash-card i{font-size:2rem;color:var(--red);margin-bottom:14px;display:block;position:relative;}
+.dash-card h3{font-size:0.9rem;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;position:relative;}
+.dash-card p{font-size:0.78rem;color:rgba(255,255,255,0.4);margin-top:4px;position:relative;}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.section-header h2{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:2px;}
+
+/* ── FORMS — centered ── */
+.dash-form{
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:16px;padding:36px;
+  max-width:560px;
+  margin:0 auto; /* CENTER */
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+/* ── REQUESTS TABLE ── */
+.requests-table{width:100%;border-collapse:collapse;}
+.requests-table th{text-align:left;padding:12px 16px;font-size:0.75rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.4);border-bottom:1px solid var(--border);}
+.requests-table td{padding:14px 16px;font-size:0.88rem;border-bottom:1px solid rgba(255,255,255,0.05);}
+.requests-table tr:hover td{background:rgba(255,255,255,0.02);}
+.badge-level{padding:3px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;text-transform:uppercase;}
+.level-high{background:rgba(232,22,43,0.2);color:var(--red);}
+.level-medium{background:rgba(243,156,18,0.2);color:#F39C12;}
+.level-low{background:rgba(46,204,113,0.2);color:#2ECC71;}
+.badge-blood-group{background:rgba(232,22,43,0.15);border:1px solid var(--border);padding:3px 10px;border-radius:6px;font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--red);}
+.empty-state{text-align:center;padding:60px 20px;color:rgba(255,255,255,0.25);font-size:0.9rem;}
+.empty-state i{font-size:3rem;display:block;margin-bottom:16px;color:rgba(232,22,43,0.2);}
+
+/* ── MAP ── */
+#map-container{height:480px;border-radius:16px;overflow:hidden;border:1px solid var(--border);}
+#search-map-container{height:400px;border-radius:12px;overflow:hidden;border:1px solid var(--border);margin-top:24px;}
+.map-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap;}
+.map-stat{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:8px 16px;font-size:0.8rem;color:rgba(255,255,255,0.6);display:flex;align-items:center;gap:8px;}
+.map-stat i{color:var(--red);}
+.map-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+
+/* ── SEARCH CONTROLS ── */
+.search-controls{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:24px;}
+.search-controls .form-group{margin-bottom:0;flex:1;min-width:150px;}
+
+/* ── DONOR CARD ── */
+.donor-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;align-items:center;gap:16px;transition:all 0.2s;margin-bottom:12px;}
+.donor-card:hover{border-color:var(--red);background:rgba(232,22,43,0.04);}
+.donor-avatar{width:50px;height:50px;border-radius:50%;background:rgba(232,22,43,0.15);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--red);flex-shrink:0;}
+.donor-info h4{font-size:0.95rem;font-weight:600;margin-bottom:2px;}
+.donor-info p{font-size:0.8rem;color:rgba(255,255,255,0.45);}
+.donor-badge{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.btn-request-blood{background:linear-gradient(135deg,var(--red),var(--red-dark));color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.btn-request-blood:hover{transform:scale(1.05);box-shadow:0 4px 16px var(--red-glow);}
+.btn-request-blood:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-request-blood.sent{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.45);cursor:default;}
+
+/* ── NOTIFICATIONS ── */
+.notif-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;transition:border-color 0.2s;}
+.notif-card.new{border-color:rgba(232,22,43,0.5);background:rgba(232,22,43,0.04);}
+.notif-card.accepted{border-color:rgba(46,204,113,0.4);background:rgba(46,204,113,0.04);}
+.notif-card.declined{border-color:rgba(255,255,255,0.06);opacity:0.55;}
+.notif-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.notif-title{font-size:0.95rem;font-weight:600;}
+.notif-time{font-size:0.75rem;color:rgba(255,255,255,0.35);}
+.notif-body{font-size:0.83rem;color:rgba(255,255,255,0.55);margin-bottom:12px;line-height:1.5;}
+.notif-actions{display:flex;gap:10px;}
+.btn-accept{background:linear-gradient(135deg,#2ECC71,#1e9e57);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.btn-accept:hover{transform:scale(1.04);box-shadow:0 4px 14px rgba(46,204,113,0.3);}
+.btn-decline{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5);border:1px solid var(--border);border-radius:8px;padding:8px 18px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.btn-decline:hover{background:rgba(255,255,255,0.1);}
+.notif-status-badge{font-size:0.75rem;font-weight:600;padding:3px 10px;border-radius:20px;}
+.notif-status-badge.accepted{background:rgba(46,204,113,0.15);color:#2ECC71;}
+.notif-status-badge.declined{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.35);}
+.notif-status-badge.pending{background:rgba(232,22,43,0.15);color:var(--red);}
+.notif-dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:var(--red);border-radius:50%;border:2px solid #0F0A0A;display:none;}
+.notif-dot.show{display:block;}
+.nav-notif-wrap{position:relative;display:inline-flex;}
+
+/* ── RATING ── */
+.rating-stars{display:flex;gap:8px;margin-bottom:20px;}
+.star{font-size:1.8rem;cursor:pointer;color:rgba(255,255,255,0.2);transition:color 0.2s;}
+.star.active{color:#F39C12;}
+
+/* ── FEEDBACK — centered ── */
+#dash-feedback .dash-form{margin:0 auto;}
+.feedback-section{display:flex;flex-direction:column;align-items:center;}
+.feedback-section .section-header{justify-content:center;}
+
+/* ══════════════════════════════════════════════════
+   PER-SECTION DASHBOARD BACKGROUNDS
+   Each section has a different blood-themed bg
+══════════════════════════════════════════════════ */
+
+/* HOME — calm heartbeat pulse rings */
+#dash-home{
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 10%, rgba(232,22,43,0.07) 0%, transparent 65%),
+    transparent;
+  position:relative;
+}
+#dash-home::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(232,22,43,0.04) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(232,22,43,0.03) 0%, transparent 55%),
+    radial-gradient(circle at 50% 50%, rgba(232,22,43,0.02) 0%, transparent 70%);
+  animation:heartbeatRings 3s ease-in-out infinite;
+}
+@keyframes heartbeatRings{
+  0%,100%{transform:scale(1);opacity:0.6;}
+  50%{transform:scale(1.04);opacity:1;}
+}
+#dash-home .welcome-banner,#dash-home .dash-grid,#dash-home .quick-info{position:relative;z-index:1;}
+
+/* REQUEST BLOOD — urgent diagonal danger stripes */
+#dash-request{
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      transparent,
+      transparent 18px,
+      rgba(232,22,43,0.025) 18px,
+      rgba(232,22,43,0.025) 20px
+    ),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(232,22,43,0.06) 0%, transparent 55%),
+    transparent;
+  position:relative;
+}
+#dash-request::before{
+  content:'🩸';position:absolute;right:40px;bottom:40px;font-size:180px;
+  opacity:0.025;pointer-events:none;z-index:0;
+  animation:urgentPulse 2.5s ease-in-out infinite;
+}
+@keyframes urgentPulse{0%,100%{transform:scale(1);opacity:0.025;}50%{transform:scale(1.06);opacity:0.04;}}
+#dash-request .section-header,#dash-request .dash-form{position:relative;z-index:1;}
+
+/* MY REQUESTS — clipboard / paper grid */
+#dash-my-requests{
+  background:
+    linear-gradient(rgba(232,22,43,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232,22,43,0.03) 1px, transparent 1px),
+    radial-gradient(ellipse 50% 40% at 10% 90%, rgba(155,14,30,0.06) 0%, transparent 55%),
+    transparent;
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+  position:relative;
+}
+#dash-my-requests::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg, rgba(232,22,43,0.04) 0%, transparent 30%);
+  animation:scanLine 6s linear infinite;
+}
+@keyframes scanLine{
+  0%{background-position:0 -100%;}
+  100%{background-position:0 200%;}
+}
+#dash-my-requests .section-header,#dash-my-requests #my-requests-container{position:relative;z-index:1;}
+
+/* DONATE — warm cross / plus pattern */
+#dash-donate{
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 20%, rgba(232,22,43,0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 35% at 85% 80%, rgba(155,14,30,0.07) 0%, transparent 50%),
+    transparent;
+  position:relative;overflow:hidden;
+}
+#dash-donate::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    repeating-linear-gradient(0deg,   transparent, transparent 28px, rgba(232,22,43,0.03) 28px, rgba(232,22,43,0.03) 32px),
+    repeating-linear-gradient(90deg,  transparent, transparent 28px, rgba(232,22,43,0.03) 28px, rgba(232,22,43,0.03) 32px);
+  animation:crossGlow 5s ease-in-out infinite alternate;
+}
+@keyframes crossGlow{0%{opacity:0.5;}100%{opacity:1.2;}}
+#dash-donate::after{
+  content:'❤️';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:320px;opacity:0.018;pointer-events:none;z-index:0;
+  animation:heartbeat2 1.8s ease-in-out infinite;
+}
+@keyframes heartbeat2{0%,100%{transform:translate(-50%,-50%) scale(1);}14%{transform:translate(-50%,-50%) scale(1.03);}28%{transform:translate(-50%,-50%) scale(1);}42%{transform:translate(-50%,-50%) scale(1.05);}70%{transform:translate(-50%,-50%) scale(1);}}
+#dash-donate .section-header,#dash-donate .dash-form{position:relative;z-index:1;}
+
+/* SEARCH DONORS — sonar / radar sweep */
+#dash-search{
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 40%, rgba(232,22,43,0.06) 0%, transparent 60%),
+    transparent;
+  position:relative;overflow:hidden;
+}
+#dash-search::before{
+  content:'';position:absolute;top:30%;left:50%;width:600px;height:600px;
+  margin-left:-300px;margin-top:-300px;
+  border-radius:50%;pointer-events:none;z-index:0;
+  border:1px solid rgba(232,22,43,0.06);
+  box-shadow:
+    0 0 0 80px rgba(232,22,43,0.025),
+    0 0 0 160px rgba(232,22,43,0.018),
+    0 0 0 240px rgba(232,22,43,0.012);
+  animation:sonarPing 4s ease-out infinite;
+}
+@keyframes sonarPing{
+  0%{transform:scale(0.4);opacity:0;}
+  40%{opacity:1;}
+  100%{transform:scale(1.5);opacity:0;}
+}
+#dash-search .section-header,#dash-search .search-controls,#dash-search #search-results{position:relative;z-index:1;}
+
+/* LIVE MAP — GPS coordinate grid lines */
+#dash-map{
+  background:
+    repeating-linear-gradient(0deg,   transparent, transparent 59px, rgba(232,22,43,0.04) 59px, rgba(232,22,43,0.04) 60px),
+    repeating-linear-gradient(90deg,  transparent, transparent 59px, rgba(232,22,43,0.04) 59px, rgba(232,22,43,0.04) 60px),
+    radial-gradient(ellipse 60% 40% at 50% 50%, rgba(232,22,43,0.05) 0%, transparent 60%),
+    transparent;
+  position:relative;
+}
+#dash-map::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(232,22,43,0.06) 0%, transparent 50%);
+  animation:mapPulse 3s ease-in-out infinite;
+}
+@keyframes mapPulse{0%,100%{transform:scale(1);opacity:0.5;}50%{transform:scale(1.1);opacity:1;}}
+#dash-map .section-header,#dash-map .map-toolbar,#dash-map #map-container,#dash-map .map-legend{position:relative;z-index:1;}
+
+/* FEEDBACK — star/sparkle scattered dots */
+#dash-feedback{
+  background:
+    radial-gradient(ellipse 50% 60% at 50% 0%, rgba(232,22,43,0.07) 0%, transparent 60%),
+    transparent;
+  position:relative;overflow:hidden;
+}
+#dash-feedback::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(circle, rgba(232,22,43,0.12) 1px, transparent 1px),
+    radial-gradient(circle, rgba(243,156,18,0.08) 1px, transparent 1px);
+  background-size:60px 60px, 90px 90px;
+  background-position:0 0, 30px 30px;
+  animation:sparkle 8s linear infinite;
+}
+@keyframes sparkle{
+  0%{background-position:0 0,30px 30px;}
+  100%{background-position:60px 60px,90px 90px;}
+}
+#dash-feedback::after{
+  content:'★';position:absolute;right:5%;bottom:10%;
+  font-size:200px;opacity:0.025;color:#F39C12;pointer-events:none;z-index:0;
+  animation:starSpin 20s linear infinite;
+}
+@keyframes starSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+#dash-feedback .feedback-section{position:relative;z-index:1;}
+
+/* ── TOAST ── */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{padding:12px 20px;border-radius:8px;display:flex;align-items:center;gap:10px;font-size:0.88rem;font-weight:500;animation:slideIn 0.3s ease;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);background:rgba(26,26,26,0.97);color:#fff;pointer-events:auto;}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.toast .ico-s{color:#2ECC71;} .toast .ico-e{color:#E8162B;} .toast .ico-w{color:#F39C12;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.03);}
+::-webkit-scrollbar-thumb{background:rgba(232,22,43,0.3);border-radius:3px;}
+
+/* ══ DOCUMENT UPLOAD SECTION ══ */
+.doc-upload-section{margin-top:20px;border:1px dashed rgba(232,22,43,0.35);border-radius:12px;padding:20px;background:rgba(232,22,43,0.03);}
+.doc-upload-section label.form-label{display:flex;align-items:center;gap:8px;}
+.doc-upload-section label.form-label i{color:var(--red);}
+.file-upload-box{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,0.12);border-radius:10px;padding:28px 20px;cursor:pointer;transition:all 0.25s;background:rgba(255,255,255,0.02);position:relative;overflow:hidden;}
+.file-upload-box:hover{border-color:var(--red);background:rgba(232,22,43,0.06);}
+.file-upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.file-upload-box i{font-size:2rem;color:rgba(255,255,255,0.2);margin-bottom:10px;transition:color 0.2s;}
+.file-upload-box:hover i{color:var(--red);}
+.file-upload-box p{font-size:0.82rem;color:rgba(255,255,255,0.35);margin:0;text-align:center;}
+.file-upload-box .file-name{font-size:0.82rem;color:#2ECC71;margin-top:8px;font-weight:600;display:none;}
+.upload-note{font-size:0.75rem;color:rgba(255,255,255,0.3);margin-top:8px;display:flex;align-items:center;gap:6px;}
+.upload-note i{color:var(--red);font-size:0.7rem;}
+
+/* ══ STATUS WORKFLOW BADGES ══ */
+.status-pending{background:rgba(243,156,18,0.18);color:#F39C12;border:1px solid rgba(243,156,18,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-admin-review{background:rgba(52,152,219,0.18);color:#3498DB;border:1px solid rgba(52,152,219,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-approved{background:rgba(46,204,113,0.18);color:#2ECC71;border:1px solid rgba(46,204,113,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-rejected{background:rgba(232,22,43,0.18);color:var(--red);border:1px solid rgba(232,22,43,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-donor-pending{background:rgba(155,89,182,0.18);color:#9B59B6;border:1px solid rgba(155,89,182,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-form-review{background:rgba(26,188,156,0.18);color:#1ABC9C;border:1px solid rgba(26,188,156,0.3);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.status-contact-shared{background:rgba(46,204,113,0.25);color:#2ECC71;border:1px solid rgba(46,204,113,0.5);padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+
+/* ══ WORKFLOW TIMELINE ══ */
+.workflow-steps{display:flex;gap:0;margin:16px 0;overflow-x:auto;padding-bottom:4px;}
+.wf-step{flex:1;min-width:90px;text-align:center;position:relative;padding:10px 4px 6px;}
+.wf-step::before{content:'';position:absolute;top:20px;left:50%;right:-50%;height:2px;background:rgba(255,255,255,0.08);z-index:0;}
+.wf-step:last-child::before{display:none;}
+.wf-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:0.8rem;position:relative;z-index:1;transition:all 0.3s;}
+.wf-dot.done{background:var(--red);box-shadow:0 0 12px rgba(232,22,43,0.4);}
+.wf-dot.active{background:rgba(232,22,43,0.2);border:2px solid var(--red);animation:wfPulse 1.5s ease-in-out infinite;}
+.wf-dot.waiting{background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.12);}
+@keyframes wfPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,22,43,0.4);}50%{box-shadow:0 0 0 6px rgba(232,22,43,0);}}
+.wf-label{font-size:0.65rem;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.8px;line-height:1.2;}
+.wf-step.done .wf-label{color:rgba(255,255,255,0.7);}
+.wf-step.active .wf-label{color:var(--red);}
+
+/* ══ ADMIN PANEL ══ */
+.admin-badge{background:linear-gradient(135deg,#F39C12,#E67E22);color:#000;font-size:0.65rem;font-weight:800;padding:2px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:1px;margin-left:8px;vertical-align:middle;}
+#dash-admin{background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(243,156,18,0.08) 0%,transparent 60%),transparent;position:relative;}
+.admin-tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+.admin-tab{padding:8px 20px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);}
+.admin-tab.active{background:rgba(243,156,18,0.15);border-color:rgba(243,156,18,0.4);color:#F39C12;}
+.admin-request-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;transition:all 0.2s;}
+.admin-request-card:hover{border-color:rgba(243,156,18,0.3);background:rgba(243,156,18,0.03);}
+.admin-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+.admin-card-meta{font-size:0.8rem;color:rgba(255,255,255,0.45);margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;}
+.admin-card-meta span{display:flex;align-items:center;gap:4px;}
+.admin-card-meta i{color:var(--red);font-size:0.72rem;}
+.admin-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+.btn-admin-approve{background:linear-gradient(135deg,#2ECC71,#1e9e57);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-admin-approve:hover{transform:scale(1.04);box-shadow:0 4px 14px rgba(46,204,113,0.3);}
+.btn-admin-reject{background:rgba(232,22,43,0.12);color:var(--red);border:1px solid rgba(232,22,43,0.3);border-radius:8px;padding:8px 18px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-admin-reject:hover{background:rgba(232,22,43,0.2);}
+.btn-view-doc{background:rgba(52,152,219,0.12);color:#3498DB;border:1px solid rgba(52,152,219,0.3);border-radius:8px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:6px;}
+.btn-view-doc:hover{background:rgba(52,152,219,0.2);}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:24px;}
+.admin-stat{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:18px 14px;text-align:center;}
+.admin-stat .num{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:var(--red);line-height:1;}
+.admin-stat .lbl{font-size:0.7rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.4);margin-top:4px;}
+
+/* ══ PRE-DONATION FORM MODAL ══ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99990;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 16px;backdrop-filter:blur(6px);}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#100808;border:1px solid rgba(232,22,43,0.3);border-radius:18px;padding:36px;max-width:600px;width:100%;margin:auto;box-shadow:0 0 80px rgba(232,22,43,0.2),0 32px 80px rgba(0,0,0,0.7);animation:modalIn 0.35s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes modalIn{from{transform:scale(0.85) translateY(30px);opacity:0;}to{transform:scale(1) translateY(0);opacity:1;}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:18px;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:2px;display:flex;align-items:center;gap:10px;}
+.modal-close{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem;transition:all 0.2s;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:rgba(232,22,43,0.2);border-color:var(--red);color:#fff;}
+.form-section-title{font-size:0.72rem;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.4);margin:20px 0 12px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:8px;}
+.form-section-title i{color:var(--red);font-size:0.8rem;}
+.radio-group{display:flex;gap:10px;flex-wrap:wrap;}
+.radio-opt{display:flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;cursor:pointer;transition:all 0.2s;flex:1;min-width:80px;}
+.radio-opt:hover{border-color:var(--red);background:rgba(232,22,43,0.06);}
+.radio-opt input{accent-color:var(--red);}
+.radio-opt span{font-size:0.85rem;color:rgba(255,255,255,0.7);}
+.checkbox-group{display:flex;flex-direction:column;gap:8px;}
+.check-opt{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid rgba(255,255,255,0.06);border-radius:8px;cursor:pointer;transition:all 0.2s;}
+.check-opt:hover{background:rgba(232,22,43,0.04);border-color:rgba(232,22,43,0.2);}
+.check-opt input{accent-color:var(--red);width:16px;height:16px;}
+.check-opt span{font-size:0.85rem;color:rgba(255,255,255,0.65);}
+.pre-form-disclaimer{background:rgba(232,22,43,0.06);border:1px solid rgba(232,22,43,0.2);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:0.8rem;color:rgba(255,255,255,0.55);line-height:1.6;}
+.pre-form-disclaimer i{color:var(--red);margin-right:6px;}
+
+/* ══ NOTIFICATION ENHANCEMENTS ══ */
+.notif-card.form-submitted{border-color:rgba(26,188,156,0.4);background:rgba(26,188,156,0.04);}
+.notif-card.admin-check{border-color:rgba(52,152,219,0.4);background:rgba(52,152,219,0.04);}
+.donor-info-card{background:rgba(46,204,113,0.06);border:1px solid rgba(46,204,113,0.3);border-radius:10px;padding:16px;margin-top:12px;}
+.donor-info-card h5{color:#2ECC71;font-size:0.9rem;margin-bottom:10px;}
+.donor-info-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.donor-info-row:last-child{border-bottom:none;}
+.donor-info-row i{color:var(--red);width:16px;font-size:0.85rem;}
+.donor-info-row span{font-size:0.85rem;color:rgba(255,255,255,0.7);}
+.donor-info-row b{color:#fff;}
+
+/* ══ MY REQUESTS — enhanced cards ══ */
+.req-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:14px;transition:all 0.2s;}
+.req-card:hover{border-color:rgba(232,22,43,0.3);}
+.req-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.req-card-title{display:flex;align-items:center;gap:10px;}
+.req-card-meta{font-size:0.8rem;color:rgba(255,255,255,0.4);display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+.req-card-meta span{display:flex;align-items:center;gap:4px;}
+.req-card-meta i{color:var(--red);font-size:0.72rem;}
+.req-notes-preview{font-size:0.8rem;color:rgba(255,255,255,0.35);font-style:italic;margin-top:6px;}
+
+/* ══ DOCUMENT VIEWER MODAL ══ */
+.doc-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:99999;align-items:center;justify-content:center;padding:20px;}
+.doc-modal-overlay.show{display:flex;}
+.doc-modal-box{background:#0F0A0A;border:1px solid var(--border);border-radius:14px;padding:28px;max-width:500px;width:100%;}
+.doc-preview-icon{width:80px;height:80px;background:rgba(52,152,219,0.1);border:1px solid rgba(52,152,219,0.3);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:2.5rem;}
+
+/* ══ ADMIN NAV ITEM ══ */
+.nav-item.admin-nav{color:rgba(243,156,18,0.7);}
+.nav-item.admin-nav:hover,.nav-item.admin-nav.active{color:#F39C12;background:rgba(243,156,18,0.1);}
+
+/* ══ INFO ALERT ══ */
+.info-alert{background:rgba(52,152,219,0.08);border:1px solid rgba(52,152,219,0.25);border-radius:10px;padding:14px 16px;margin-bottom:20px;font-size:0.82rem;color:rgba(255,255,255,0.6);line-height:1.6;display:flex;gap:10px;align-items:flex-start;}
+.info-alert i{color:#3498DB;margin-top:1px;flex-shrink:0;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .hero-nav{padding:20px 24px;}
+  .auth-card{padding:32px 24px;}
+  .dash-nav{padding:0 12px;}
+  .dash-content{padding:16px;}
+  .form-row{grid-template-columns:1fr;}
+  .nav-item span{display:none;}
+  .feature-strip{flex-direction:column;}
+  .feat{border-right:none;border-bottom:1px solid var(--border);}
+  .search-controls{flex-direction:column;}
+  .btn-blood{padding:12px 28px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 1 · INDEX
+══════════════════════════════════════════════════════════════ -->
+<div id="page-index" class="page active">
+  <div class="hero-bg-drops" id="drops-container">
+    <!-- Static large floaters -->
+    <div class="drop">🩸</div><div class="drop">🩸</div>
+    <div class="drop">🩸</div><div class="drop">🩸</div><div class="drop">🩸</div>
+    <div class="drop">🩸</div><div class="drop">🩸</div><div class="drop">🩸</div>
+    <div class="drop">🩸</div><div class="drop">🩸</div><div class="drop">🩸</div>
+    <div class="drop">🩸</div><div class="drop">🩸</div><div class="drop">🩸</div>
+    <div class="drop">🩸</div>
+  </div>
+
+  <nav class="hero-nav">
+    <!-- BloodLink logo as home button -->
+    <div class="logo" onclick="showPage('index')" title="Back to Home">Blood<span>Link</span></div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn-blood btn-outline-blood" onclick="showPage('register')" style="padding:10px 24px;font-size:0.85rem;">Get Started</button>
+      <button class="btn-blood btn-primary-blood" onclick="showPage('login')"    style="padding:10px 24px;font-size:0.85rem;">Sign In</button>
+    </div>
+  </nav>
+  <div class="hero-content">
+    <div class="pulse-drop"><i class="fas fa-tint"></i></div>
+    <div class="hero-title">SAVE LIVES WITH<br><span class="red">LIVE DONOR</span><br>MATCHING</div>
+    <div class="hero-sub">🔴 Real-Time Blood Donor Network</div>
+    <div class="hero-statements">
+      <div class="stmt"><i class="fas fa-location-dot"></i> Connect with nearby blood donors in real time</div>
+      <div class="stmt"><i class="fas fa-droplet"></i> Request blood by group — find a match in minutes</div>
+      <div class="stmt"><i class="fas fa-map-location-dot"></i> See active donors on the map, right now</div>
+      <div class="stmt"><i class="fas fa-heart-pulse"></i> Get help when it matters most — every second counts</div>
+    </div>
+    <div class="hero-btns">
+      <button class="btn-blood btn-primary-blood" onclick="showPage('register')">🩸 Get Started</button>
+      <button class="btn-blood btn-outline-blood" onclick="showPage('login')">Sign In</button>
+    </div>
+  </div>
+  <div class="feature-strip">
+    <div class="feat"><i class="fas fa-bolt"></i><h4>Real-Time Matching</h4></div>
+    <div class="feat"><i class="fas fa-map-pin"></i><h4>Location-Based Search</h4></div>
+    <div class="feat"><i class="fas fa-shield-heart"></i><h4>Verified Donors</h4></div>
+    <div class="feat"><i class="fas fa-bell"></i><h4>Instant Alerts</h4></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 2 · REGISTER
+══════════════════════════════════════════════════════════════ -->
+<div id="page-register" class="page">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="pulse-drop"><i class="fas fa-tint"></i></div>
+        <!-- BloodLink name as home button -->
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:3px;text-align:center;margin-bottom:4px;">
+          <span onclick="showPage('index')" style="color:#E8162B;cursor:pointer;" title="Back to Home">Blood</span><span onclick="showPage('index')" style="color:#fff;cursor:pointer;" title="Back to Home">Link</span>
+        </div>
+        <div class="auth-title">Create Account</div>
+        <div class="auth-sub">Join the BloodLink Community</div>
+      </div>
+
+      <div class="steps-indicator">
+        <div class="step-dot done" id="sd1"></div>
+        <div class="step-dot" id="sd2"></div>
+        <div class="step-dot" id="sd3"></div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="reg-step1">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="reg-name" class="form-control" placeholder="Your full name" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('reg-email').focus();}">
+          <div class="field-error" id="err-name">Please enter your full name.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" id="reg-email" class="form-control" placeholder="you@email.com" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('reg-mobile').focus();}">
+          <div class="field-error" id="err-email">Please enter a valid email address.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mobile Number *</label>
+          <input type="tel" id="reg-mobile" class="form-control" placeholder="+91 XXXXXXXXXX" autocomplete="off" onkeydown="if(event.key==='Enter'){regStep1();}">
+          <div class="field-error" id="err-mobile">Please enter a valid 10-digit mobile number.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">I want to *</label>
+          <select id="reg-role" class="form-select">
+            <option value="">-- Select --</option>
+            <option value="donate">Donate Blood</option>
+            <option value="request">Request Blood</option>
+            <option value="both">Both</option>
+          </select>
+          <div class="field-error" id="err-role">Please select an option.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Blood Group *</label>
+          <select id="reg-blood" class="form-select">
+            <option value="">-- Select Blood Group --</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+          <div class="field-error" id="err-blood">Please select your blood group.</div>
+        </div>
+        <button class="btn-submit" onclick="regStep1()">Continue →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="reg-step2" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Current Medications (if any)</label>
+          <input type="text" id="reg-meds" class="form-control" placeholder="e.g. Aspirin, None" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('reg-health').focus();}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Previous Health Issues (if any)</label>
+          <textarea id="reg-health" class="form-control" rows="3" placeholder="e.g. Diabetes, Hypertension, None" style="resize:none;" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();goRegStep(3);}"></textarea>
+        </div>
+        <button class="btn-submit" onclick="goRegStep(3)">Continue →</button>
+        <button onclick="goRegStep(1)" style="width:100%;background:none;border:none;color:rgba(255,255,255,0.4);margin-top:12px;cursor:pointer;font-size:0.85rem;">← Back</button>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="reg-step3" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Set Password *</label>
+          <div class="password-wrap">
+            <input type="password" id="reg-pw" class="form-control" placeholder="Create a strong password" autocomplete="new-password" oninput="checkPwStrength(this.value)" onkeydown="if(event.key==='Enter'){document.getElementById('reg-cpw').focus();}">
+            <button class="toggle-pw" type="button" onclick="togglePw('reg-pw',this)"><i class="fas fa-eye"></i></button>
+          </div>
+          <div class="pw-bar"><div class="pw-fill" id="pw-fill"></div></div>
+          <div class="pw-label" id="pw-label" style="color:rgba(255,255,255,0.4);"></div>
+          <div class="field-error" id="err-pw">Password must be at least 6 characters.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password *</label>
+          <div class="password-wrap">
+            <input type="password" id="reg-cpw" class="form-control" placeholder="Repeat your password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){doRegister();}">
+            <button class="toggle-pw" type="button" onclick="togglePw('reg-cpw',this)"><i class="fas fa-eye"></i></button>
+          </div>
+          <div class="field-error" id="err-cpw">Passwords do not match.</div>
+        </div>
+        <button class="btn-submit" onclick="doRegister()">🩸 Create Account</button>
+        <button onclick="goRegStep(2)" style="width:100%;background:none;border:none;color:rgba(255,255,255,0.4);margin-top:12px;cursor:pointer;font-size:0.85rem;">← Back</button>
+      </div>
+
+      <div class="auth-switch">Already have an account? <a onclick="showPage('login')">Sign In</a></div>
+      <div class="auth-switch" style="margin-top:8px;"><a onclick="showPage('index')">← Back to Home</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 3 · LOGIN
+══════════════════════════════════════════════════════════════ -->
+<div id="page-login" class="page">
+  <div class="auth-page">
+    <div class="login-orbs">
+      <div class="orb orb1"></div>
+      <div class="orb orb2"></div>
+      <div class="orb orb3"></div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="pulse-drop"><i class="fas fa-tint"></i></div>
+        <!-- BloodLink name as home button -->
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:3px;text-align:center;margin-bottom:4px;">
+          <span onclick="showPage('index')" style="color:#E8162B;cursor:pointer;" title="Back to Home">Blood</span><span onclick="showPage('index')" style="color:#fff;cursor:pointer;" title="Back to Home">Link</span>
+        </div>
+        <div class="auth-title">Welcome Back</div>
+        <div class="auth-sub">Sign in to your BloodLink account</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address *</label>
+        <input type="email" id="login-email" class="form-control" placeholder="you@email.com" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('login-pw').focus();}">
+        <div class="field-error" id="err-login-email">Please enter a valid email.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <div class="password-wrap">
+          <input type="password" id="login-pw" class="form-control" placeholder="Your password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){doLogin();}">
+          <button class="toggle-pw" type="button" onclick="togglePw('login-pw',this)"><i class="fas fa-eye"></i></button>
+        </div>
+        <div class="field-error" id="err-login-pw">Please enter your password.</div>
+      </div>
+      <button class="btn-submit" onclick="doLogin()">Sign In →</button>
+      <div class="auth-switch" style="margin-top:20px;">Don't have an account? <a onclick="showPage('register')">Get Started</a></div>
+      <div class="auth-switch" style="margin-top:8px;"><a onclick="showPage('index')">← Back to Home</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PAGE 4 · DASHBOARD
+══════════════════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <nav class="dash-nav">
+    <!-- BloodLink logo as home button -->
+    <div class="logo" onclick="showPage('index')" title="Go to Home">Blood<span>Link</span></div>
+    <div class="nav-items">
+      <button class="nav-item active" onclick="showDash('home')"        id="nav-home">        <i class="fas fa-house"></i>               <span>Home</span></button>
+      <button class="nav-item"        onclick="showDash('request')"     id="nav-request">     <i class="fas fa-hand-holding-medical"></i> <span>Request Blood</span></button>
+      <button class="nav-item"        onclick="showDash('my-requests')" id="nav-my-requests"> <i class="fas fa-list-ul"></i>             <span>My Requests</span></button>
+      <button class="nav-item"        onclick="showDash('donate')"      id="nav-donate">      <i class="fas fa-heart"></i>               <span>Donate</span></button>
+      <button class="nav-item"        onclick="showDash('search')"      id="nav-search">      <i class="fas fa-magnifying-glass"></i>    <span>Search</span></button>
+      <button class="nav-item"        onclick="showDash('map')"         id="nav-map">         <i class="fas fa-map"></i>                 <span>Live Map</span></button>
+      <button class="nav-item"        onclick="showDash('feedback')"    id="nav-feedback">    <i class="fas fa-star"></i>                <span>Feedback</span></button>
+      <button class="nav-item"        onclick="showDash('notifications')" id="nav-notifications"><span class="nav-notif-wrap"><i class="fas fa-bell"></i><span class="notif-dot" id="notif-dot"></span></span> <span>Notifications</span></button>
+      <button class="nav-item admin-nav" onclick="showDash('admin')" id="nav-admin" style="display:none;"><i class="fas fa-shield-halved"></i> <span>Admin<span class="admin-badge">ADMIN</span></span></button>
+    </div>
+    <div class="nav-avatar" id="user-avatar">U</div>
+    <button class="logout-btn" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i></button>
+  </nav>
+
+  <!-- HOME -->
+  <div id="dash-home" class="dash-content active">
+    <div class="welcome-banner">
+      <h2>Welcome back, <span id="dash-username" style="color:var(--red);">User</span> 👋</h2>
+      <p id="dash-blood-info">Ready to make a difference today? Every drop counts.</p>
+      <div class="quick-info" style="margin-top:20px;">
+        <p><i class="fas fa-circle-info"></i><strong>What is BloodLink?</strong> BloodLink connects blood donors with patients in real time. Whether you need blood urgently or want to donate, we make the match — fast, safe, and local.</p>
+        <p style="margin-top:8px;"><i class="fas fa-location-dot"></i>Find verified donors within your area instantly. <i class="fas fa-droplet" style="margin-left:12px;"></i>All blood groups covered — including rare types.</p>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card" onclick="showDash('request')">      <i class="fas fa-hand-holding-medical"></i><h3>Request Blood</h3><p>Create an urgent request</p></div>
+      <div class="dash-card" onclick="showDash('my-requests')">  <i class="fas fa-list-ul"></i>            <h3>My Requests</h3>  <p>Track your requests</p></div>
+      <div class="dash-card" onclick="showDash('donate')">       <i class="fas fa-heart"></i>              <h3>Donate Blood</h3>  <p>Register as a donor</p></div>
+      <div class="dash-card" onclick="showDash('search')">       <i class="fas fa-magnifying-glass"></i>   <h3>Search Donors</h3> <p>Find by radius on map</p></div>
+      <div class="dash-card" onclick="showDash('map')">          <i class="fas fa-map-location-dot"></i>   <h3>Live Map</h3>      <p>All donors on map</p></div>
+      <div class="dash-card" onclick="showDash('feedback')">     <i class="fas fa-star"></i>               <h3>Feedback</h3>      <p>Share your experience</p></div>
+      <div class="dash-card" onclick="showDash('notifications')"><i class="fas fa-bell" style="color:var(--red);"></i><h3>Notifications</h3><p>Requests &amp; contacts</p></div>
+    </div>
+  </div>
+
+  <!-- REQUEST BLOOD — centered -->
+  <div id="dash-request" class="dash-content">
+    <div class="section-header" style="justify-content:center;">
+      <i class="fas fa-hand-holding-medical" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>Request Blood</h2>
+    </div>
+    <div class="dash-form">
+      <div class="info-alert">
+        <i class="fas fa-circle-info"></i>
+        <div>Your request will be reviewed by our admin team to ensure authenticity. After approval, it will be sent to nearby matching donors. Please upload a supporting document (hospital letter, prescription, or patient ID) to speed up verification.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Blood Group Needed *</label>
+        <select id="req-blood" class="form-select">
+          <option value="">-- Select Blood Group --</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <div class="field-error" id="err-req-blood">Please select a blood group.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input type="tel" id="req-contact" class="form-control" placeholder="+91 XXXXXXXXXX" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('req-location').focus();}">
+        <div class="field-error" id="err-req-contact">Please enter a valid contact number.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hospital / Location</label>
+        <input type="text" id="req-location" class="form-control" placeholder="e.g. Apollo Hospital, Hyderabad" autocomplete="off" onkeydown="if(event.key==='Enter'){document.getElementById('req-level').focus();}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emergency Level *</label>
+        <select id="req-level" class="form-select">
+          <option value="">-- Select Level --</option>
+          <option value="high">🔴 High — Immediate / Critical</option>
+          <option value="medium">🟡 Medium — Within 24 Hours</option>
+          <option value="low">🟢 Low — Scheduled / Non-urgent</option>
+        </select>
+        <div class="field-error" id="err-req-level">Please select an emergency level.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Additional Notes</label>
+        <textarea id="req-notes" class="form-control" rows="3" placeholder="Any other information…" style="resize:none;"></textarea>
+      </div>
+
+      <!-- Document Upload -->
+      <div class="doc-upload-section">
+        <label class="form-label" style="margin-bottom:12px;"><i class="fas fa-file-medical"></i> Upload Supporting Document <span style="color:rgba(255,255,255,0.3);font-size:0.75rem;margin-left:6px;">(Recommended)</span></label>
+        <div class="file-upload-box" id="req-upload-box" onclick="document.getElementById('req-doc-file').click()">
+          <input type="file" id="req-doc-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="display:none;" onchange="handleFileSelect(this,'req-upload-box','req-file-name')">
+          <i class="fas fa-cloud-arrow-up"></i>
+          <p>Click to upload hospital letter, prescription, or patient ID</p>
+          <span class="file-name" id="req-file-name"></span>
+        </div>
+        <div class="upload-note"><i class="fas fa-shield-check"></i> Accepted: PDF, JPG, PNG, DOC · Max 5MB · Your document is kept confidential</div>
+      </div>
+
+      <button class="btn-submit" style="margin-top:20px;" onclick="submitRequest()">🩸 Submit Request</button>
+    </div>
+  </div>
+
+  <!-- MY REQUESTS -->
+  <div id="dash-my-requests" class="dash-content">
+    <div class="section-header">
+      <i class="fas fa-list-ul" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>My Requests</h2>
+    </div>
+    <div id="my-requests-container">
+      <div class="empty-state"><i class="fas fa-clipboard-list"></i>No requests yet.<br><a onclick="showDash('request')" style="color:var(--red);cursor:pointer;margin-top:8px;display:inline-block;">Create your first request →</a></div>
+    </div>
+  </div>
+
+  <!-- DONATE -->
+  <div id="dash-donate" class="dash-content">
+    <div class="section-header" style="justify-content:center;">
+      <i class="fas fa-heart" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>Register as Donor</h2>
+    </div>
+    <div class="dash-form">
+      <p style="color:rgba(255,255,255,0.5);font-size:0.88rem;margin-bottom:24px;line-height:1.6;">Register yourself as an available donor. Your GPS location will be pinned on the Live Map so nearby patients can find you.</p>
+      <div class="form-group">
+        <label class="form-label">Blood Group *</label>
+        <select id="don-blood" class="form-select">
+          <option value="">-- Select Blood Group --</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <div class="field-error" id="err-don-blood">Please select your blood group.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Area / Locality *</label>
+        <input type="text" id="don-loc" class="form-control" placeholder="e.g. Banjara Hills, Hyderabad" autocomplete="off" onkeydown="if(event.key==='Enter'){submitDonate();}">
+        <div class="field-error" id="err-don-loc">Please enter your location.</div>
+      </div>
+      <p style="font-size:0.78rem;color:rgba(255,255,255,0.35);margin-bottom:16px;"><i class="fas fa-location-dot" style="color:var(--red);margin-right:4px;"></i>Your GPS coordinates will be captured automatically to place you on the map.</p>
+      <button class="btn-submit" onclick="submitDonate()">🩸 Register as Donor</button>
+    </div>
+  </div>
+
+  <!-- SEARCH DONORS -->
+  <div id="dash-search" class="dash-content">
+    <div class="section-header">
+      <i class="fas fa-magnifying-glass" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>Search Donors</h2>
+    </div>
+    <div class="search-controls">
+      <div class="form-group">
+        <label class="form-label">Blood Group</label>
+        <select id="search-blood" class="form-select">
+          <option value="">All Blood Groups</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Search Radius</label>
+        <select id="search-radius" class="form-select">
+          <option value="5">5 km</option>
+          <option value="10" selected>10 km</option>
+          <option value="20">20 km</option>
+          <option value="50">50 km</option>
+          <option value="100">100 km</option>
+        </select>
+      </div>
+      <button class="btn-submit" style="width:auto;padding:13px 28px;margin-top:0;" onclick="searchDonors()">🔍 Search</button>
+    </div>
+
+    <!-- Document upload for search requests -->
+    <div class="doc-upload-section" style="max-width:560px;margin:0 0 20px;">
+      <label class="form-label" style="margin-bottom:12px;"><i class="fas fa-file-medical"></i> Attach Document When Requesting a Donor <span style="color:rgba(255,255,255,0.3);font-size:0.75rem;margin-left:6px;">(Recommended)</span></label>
+      <div class="file-upload-box" id="search-upload-box" onclick="document.getElementById('search-doc-file').click()">
+        <input type="file" id="search-doc-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" style="display:none;" onchange="handleFileSelect(this,'search-upload-box','search-file-name')">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <p>Upload hospital letter, prescription, or patient ID — this will be attached to your donor request</p>
+        <span class="file-name" id="search-file-name"></span>
+      </div>
+      <div class="upload-note"><i class="fas fa-shield-check"></i> Document is reviewed by admin before donor contact is shared with you</div>
+    </div>
+
+    <div id="search-results" style="display:none;">
+      <div id="donor-list"></div>
+      <div style="margin-top:16px;">
+        <p style="font-size:0.82rem;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.35);margin-bottom:12px;"><i class="fas fa-map" style="color:var(--red);margin-right:6px;"></i>Donors on Map</p>
+        <div id="search-map-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE MAP -->
+  <div id="dash-map" class="dash-content">
+    <div class="section-header">
+      <i class="fas fa-map-location-dot" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>Live Donor Map</h2>
+    </div>
+    <div class="map-toolbar">
+      <div class="map-stat"><i class="fas fa-users"></i><span><b id="map-donor-count">—</b> Active Donors</span></div>
+      <div class="map-stat"><i class="fas fa-circle" style="color:#2ECC71;font-size:0.6rem;"></i><span>Green = Your Location</span></div>
+      <button onclick="initMainMap()" style="background:rgba(232,22,43,0.12);border:1px solid var(--border);border-radius:8px;padding:8px 16px;color:rgba(255,255,255,0.7);cursor:pointer;font-size:0.82rem;"><i class="fas fa-arrows-rotate" style="color:var(--red);margin-right:6px;"></i>Refresh</button>
+    </div>
+    <div id="map-container"></div>
+    <div class="map-legend" id="map-legend" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- NOTIFICATIONS (Donor view — incoming requests; Requester view — accepted contacts) -->
+  <div id="dash-notifications" class="dash-content">
+    <div class="section-header">
+      <i class="fas fa-bell" style="color:var(--red);font-size:1.5rem;"></i>
+      <h2>Notifications</h2>
+    </div>
+
+    <!-- Donor incoming requests panel -->
+    <div id="notif-donor-panel">
+      <p style="font-size:0.83rem;color:rgba(255,255,255,0.38);margin-bottom:18px;text-transform:uppercase;letter-spacing:1.2px;">
+        <i class="fas fa-inbox" style="color:var(--red);margin-right:6px;"></i>Incoming Blood Requests
+      </p>
+      <div id="donor-requests-list"></div>
+    </div>
+
+    <!-- Requester accepted contacts panel -->
+    <div id="notif-requester-panel" style="margin-top:28px;">
+      <p style="font-size:0.83rem;color:rgba(255,255,255,0.38);margin-bottom:18px;text-transform:uppercase;letter-spacing:1.2px;">
+        <i class="fas fa-address-card" style="color:#2ECC71;margin-right:6px;"></i>Donor Contacts Received
+      </p>
+      <div id="requester-contacts-list"></div>
+    </div>
+  </div>
+
+
+  <div id="dash-feedback" class="dash-content">
+    <div class="feedback-section">
+      <div class="section-header">
+        <i class="fas fa-star" style="color:var(--red);font-size:1.5rem;"></i>
+        <h2>Feedback</h2>
+      </div>
+      <div class="dash-form" style="width:100%;">
+        <p style="color:rgba(255,255,255,0.5);font-size:0.88rem;margin-bottom:24px;text-align:center;">How was your experience? Your feedback helps us save more lives.</p>
+        <div class="form-group" style="text-align:center;">
+          <label class="form-label">Rating</label>
+          <div class="rating-stars" id="stars" style="justify-content:center;">
+            <span class="star" onclick="setRating(1)">★</span><span class="star" onclick="setRating(2)">★</span>
+            <span class="star" onclick="setRating(3)">★</span><span class="star" onclick="setRating(4)">★</span>
+            <span class="star" onclick="setRating(5)">★</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Feedback *</label>
+          <textarea id="fb-msg" class="form-control" rows="5" placeholder="Share your experience with BloodLink…" style="resize:none;" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitFeedback();}"></textarea>
+          <div class="field-error" id="err-fb">Please write your feedback.</div>
+        </div>
+        <button class="btn-submit" onclick="submitFeedback()">📨 Submit Feedback</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="dash-admin" class="dash-content">
+    <div class="section-header">
+      <i class="fas fa-shield-halved" style="color:#F39C12;font-size:1.5rem;"></i>
+      <h2>Admin Panel <span class="admin-badge">ADMIN</span></h2>
+    </div>
+
+    <!-- Stats -->
+    <div class="admin-stat-grid" id="admin-stats-grid">
+      <div class="admin-stat"><div class="num" id="stat-pending">0</div><div class="lbl">Pending Requests</div></div>
+      <div class="admin-stat"><div class="num" id="stat-forms">0</div><div class="lbl">Forms to Review</div></div>
+      <div class="admin-stat"><div class="num" id="stat-approved">0</div><div class="lbl">Approved</div></div>
+      <div class="admin-stat"><div class="num" id="stat-donors-notified">0</div><div class="lbl">Donors Notified</div></div>
+    </div>
+
+    <!-- Admin Tabs -->
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="switchAdminTab('requests')" id="atab-requests"><i class="fas fa-inbox" style="margin-right:6px;"></i>Pending Requests</button>
+      <button class="admin-tab" onclick="switchAdminTab('forms')" id="atab-forms"><i class="fas fa-clipboard-list" style="margin-right:6px;"></i>Donor Health Forms</button>
+      <button class="admin-tab" onclick="switchAdminTab('all')" id="atab-all"><i class="fas fa-list" style="margin-right:6px;"></i>All Requests</button>
+    </div>
+
+    <!-- Pending Requests Tab -->
+    <div id="admin-tab-requests">
+      <p style="font-size:0.8rem;color:rgba(255,255,255,0.35);margin-bottom:16px;"><i class="fas fa-clock" style="color:#F39C12;margin-right:6px;"></i>Verify each request before broadcasting to donors nearby.</p>
+      <div id="admin-pending-list"></div>
+    </div>
+
+    <!-- Donor Health Forms Tab -->
+    <div id="admin-tab-forms" style="display:none;">
+      <p style="font-size:0.8rem;color:rgba(255,255,255,0.35);margin-bottom:16px;"><i class="fas fa-stethoscope" style="color:#1ABC9C;margin-right:6px;"></i>Review pre-donation health forms submitted by donors. Approve to share their contact with the requester.</p>
+      <div id="admin-forms-list"></div>
+    </div>
+
+    <!-- All Requests Tab -->
+    <div id="admin-tab-all" style="display:none;">
+      <div id="admin-all-list"></div>
+    </div>
+  </div>
+
+</div><!-- /page-dashboard -->
+
+<!-- ══ PRE-BLOOD DONATION FORM MODAL ══ -->
+<div class="modal-overlay" id="pre-donation-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-clipboard-list" style="color:var(--red);"></i> Pre-Donation Health Form</div>
+      <button class="modal-close" onclick="closePreDonationForm()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="pre-form-disclaimer">
+      <i class="fas fa-shield-heart"></i> This form is used to ensure your blood is safe to donate. All information is confidential and reviewed by our medical team. Please answer honestly.
+    </div>
+
+    <input type="hidden" id="pre-form-request-id">
+    <input type="hidden" id="pre-form-requester-uid">
+
+    <!-- Personal -->
+    <div class="form-section-title"><i class="fas fa-user"></i> Personal Information</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Age *</label>
+        <input type="number" id="pdf-age" class="form-control" placeholder="e.g. 28" min="18" max="65">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Weight (kg) *</label>
+        <input type="number" id="pdf-weight" class="form-control" placeholder="e.g. 65" min="45">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Gender *</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="pdf-gender" value="Male"> <span>Male</span></label>
+        <label class="radio-opt"><input type="radio" name="pdf-gender" value="Female"> <span>Female</span></label>
+        <label class="radio-opt"><input type="radio" name="pdf-gender" value="Other"> <span>Other</span></label>
+      </div>
+    </div>
+
+    <!-- Health -->
+    <div class="form-section-title"><i class="fas fa-heart-pulse"></i> Health Status</div>
+    <div class="form-group">
+      <label class="form-label">Are you currently on any medications?</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="pdf-meds" value="No"> <span>No</span></label>
+        <label class="radio-opt"><input type="radio" name="pdf-meds" value="Yes"> <span>Yes</span></label>
+      </div>
+      <input type="text" id="pdf-meds-detail" class="form-control" placeholder="List medications if yes" style="margin-top:10px;">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Do you have any of the following? (Select all that apply)</label>
+      <div class="checkbox-group">
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="Diabetes"> <span>Diabetes</span></label>
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="High Blood Pressure"> <span>High Blood Pressure / Hypertension</span></label>
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="Heart Disease"> <span>Heart Disease</span></label>
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="Hepatitis/HIV"> <span>Hepatitis B/C or HIV</span></label>
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="Recent Surgery"> <span>Surgery in the last 6 months</span></label>
+        <label class="check-opt"><input type="checkbox" class="pdf-condition" value="None"> <span>None of the above</span></label>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="form-section-title"><i class="fas fa-calendar-check"></i> Recent Activity</div>
+    <div class="form-group">
+      <label class="form-label">Last blood donation date</label>
+      <input type="date" id="pdf-last-donation" class="form-control">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Have you consumed alcohol in the last 24 hours?</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="pdf-alcohol" value="No"> <span>No</span></label>
+        <label class="radio-opt"><input type="radio" name="pdf-alcohol" value="Yes"> <span>Yes</span></label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Have you had a fever or illness in the last 2 weeks?</label>
+      <div class="radio-group">
+        <label class="radio-opt"><input type="radio" name="pdf-fever" value="No"> <span>No</span></label>
+        <label class="radio-opt"><input type="radio" name="pdf-fever" value="Yes"> <span>Yes</span></label>
+      </div>
+    </div>
+
+    <!-- Declaration -->
+    <div class="form-section-title"><i class="fas fa-file-signature"></i> Declaration</div>
+    <div class="form-group">
+      <label class="check-opt" style="background:rgba(232,22,43,0.04);border-color:rgba(232,22,43,0.2);">
+        <input type="checkbox" id="pdf-declare">
+        <span>I declare that the above information is true and accurate to the best of my knowledge. I understand that incorrect information may affect the recipient's health.</span>
+      </label>
+    </div>
+
+    <button class="btn-submit" onclick="submitPreDonationForm()" style="margin-top:8px;">
+      <i class="fas fa-paper-plane" style="margin-right:8px;"></i>Submit Health Form
+    </button>
+  </div>
+</div>
+
+<!-- ══ DOCUMENT VIEW MODAL ══ -->
+<div class="doc-modal-overlay" id="doc-view-modal">
+  <div class="doc-modal-box">
+    <div class="modal-header">
+      <div class="modal-title" style="font-size:1.2rem;"><i class="fas fa-file-alt" style="color:#3498DB;"></i> Document Preview</div>
+      <button class="modal-close" onclick="document.getElementById('doc-view-modal').classList.remove('show')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="doc-preview-icon"><i class="fas fa-file-medical" style="color:#3498DB;"></i></div>
+    <div id="doc-view-content" style="text-align:center;"></div>
+  </div>
+</div>
+
+<!-- POPUP -->
+<div class="popup-overlay" id="popup-overlay">
+  <div class="popup-box">
+    <div class="popup-icon" id="popup-icon">✅</div>
+    <div class="popup-title" id="popup-title">Success</div>
+    <div class="popup-msg" id="popup-msg">Done!</div>
+    <button class="popup-btn" id="popup-btn" onclick="closePopup()">OK</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ═════════════════════════ SCRIPTS ═════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<!-- Firebase v9 compat -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  ⚙️  FIREBASE CONFIG — your real credentials from firebase-config.js
+// ════════════════════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyD_jVOyu3WNs-itDSiJ5UQ10yHw-yWY59A",
+  authDomain:        "blood-link-bbee3.firebaseapp.com",
+  projectId:         "blood-link-bbee3",
+  storageBucket:     "blood-link-bbee3.appspot.com",
+  messagingSenderId: "1032464314147",
+  appId:             "1:1032464314147:web:f6c38c965cfa17f6852696"
+};
+
+// Admin email list — add your admin emails here
+const ADMIN_EMAILS = ["admin@bloodlink.com", "bloodlinkadmin@gmail.com"];
+
+// ════════════════════════════════════════════════════════════════
+//  STATE & CONSTANTS
+// ════════════════════════════════════════════════════════════════
+let APP = {
+  user: null,
+  requests: [],
+  rating: 0,
+  firebaseReady: false,
+  isAdmin: false
+};
+
+// Fallback mock donors (Hyderabad)
+const MOCK_DONORS = [
+  { uid:"m1", name:"Ravi Kumar",   blood:"O+",  area:"Banjara Hills",  lat:17.4126, lng:78.4471, available:true  },
+  { uid:"m2", name:"Priya Sharma", blood:"A+",  area:"Jubilee Hills",  lat:17.4319, lng:78.4073, available:true  },
+  { uid:"m3", name:"Suresh R.",    blood:"B+",  area:"Madhapur",       lat:17.4480, lng:78.3896, available:true  },
+  { uid:"m4", name:"Divya M.",     blood:"AB+", area:"Hitech City",    lat:17.4435, lng:78.3772, available:false },
+  { uid:"m5", name:"Kiran T.",     blood:"A-",  area:"Gachibowli",     lat:17.4400, lng:78.3489, available:true  },
+  { uid:"m6", name:"Anitha L.",    blood:"O-",  area:"Kondapur",       lat:17.4600, lng:78.3600, available:true  },
+  { uid:"m7", name:"Manoj P.",     blood:"B-",  area:"Kukatpally",     lat:17.4849, lng:78.4138, available:true  },
+  { uid:"m8", name:"Sneha V.",     blood:"AB-", area:"Secunderabad",   lat:17.4438, lng:78.4983, available:false },
+  { uid:"m9", name:"Arun K.",      blood:"O+",  area:"LB Nagar",       lat:17.3597, lng:78.5519, available:true  },
+  { uid:"m0", name:"Meena R.",     blood:"A+",  area:"Dilsukhnagar",   lat:17.3685, lng:78.5247, available:true  },
+];
+
+let auth = null, db = null;
+let mainMap = null, searchMap = null;
+let userLatLng = null;
+
+// ════════════════════════════════════════════════════════════════
+//  FALLING BLOOD DROPS ANIMATION (Index Page)
+// ════════════════════════════════════════════════════════════════
+function startFallingDrops() {
+  const container = document.getElementById("drops-container");
+  if (!container) return;
+  const TOTAL = 18;
+  for (let i = 0; i < TOTAL; i++) {
+    const drop = document.createElement("div");
+    drop.className = "falling-drop";
+    drop.textContent = "🩸";
+    const left = Math.random() * 100;
+    const duration = 6 + Math.random() * 8;
+    const delay = Math.random() * 10;
+    const size = 16 + Math.random() * 20;
+    drop.style.cssText = `left:${left}%;font-size:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;`;
+    container.appendChild(drop);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FIREBASE INIT
+// ════════════════════════════════════════════════════════════════
+function initFirebase() {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth();
+    db   = firebase.firestore();
+    APP.firebaseReady = true;
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        try {
+          const snap = await db.collection("users").doc(user.uid).get();
+          APP.user = snap.exists ? { uid: user.uid, ...snap.data() } : {
+            uid: user.uid, name: user.displayName || user.email.split("@")[0], email: user.email, blood: "—"
+          };
+        } catch(e) {
+          APP.user = { uid: user.uid, name: user.displayName || "User", email: user.email, blood: "—" };
+        }
+        // Check if admin
+        APP.isAdmin = ADMIN_EMAILS.includes(user.email) || (APP.user && APP.user.role === "admin");
+        const adminNav = document.getElementById("nav-admin");
+        if (adminNav) adminNav.style.display = APP.isAdmin ? "flex" : "none";
+
+        // Start notification badge polling every 30 seconds
+        if (window._notifPollTimer) clearInterval(window._notifPollTimer);
+        pollNotifBadge();
+        window._notifPollTimer = setInterval(pollNotifBadge, 30000);
+      } else {
+        APP.user = null; APP.isAdmin = false;
+        const adminNav = document.getElementById("nav-admin");
+        if (adminNav) adminNav.style.display = "none";
+        if (window._notifPollTimer) { clearInterval(window._notifPollTimer); window._notifPollTimer = null; }
+        const dot = document.getElementById("notif-dot");
+        if (dot) dot.classList.remove("show");
+      }
+    });
+  } catch(e) {
+    console.error("Firebase init failed:", e.message);
+    toast("Firebase connection issue — check console", "warning");
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PAGE & DASH NAVIGATION
+// ════════════════════════════════════════════════════════════════
+function resetRegisterForm() {
+  ["reg-name","reg-email","reg-mobile","reg-meds","reg-health","reg-pw","reg-cpw"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  ["reg-role","reg-blood"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.selectedIndex = 0;
+  });
+  document.querySelectorAll("#page-register .field-error").forEach(e => e.classList.remove("show"));
+  document.querySelectorAll("#page-register .form-control, #page-register .form-select").forEach(e => e.classList.remove("error"));
+  const fill = document.getElementById("pw-fill");
+  const lbl  = document.getElementById("pw-label");
+  if (fill) { fill.style.width = "0"; fill.style.background = "transparent"; }
+  if (lbl)  { lbl.textContent = ""; }
+  goRegStep(1);
+}
+
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  const page = document.getElementById("page-" + name);
+  if (!page) { console.error("No page:", name); return; }
+  page.classList.add("active");
+  window.scrollTo(0, 0);
+
+  if (name === "register") {
+    resetRegisterForm();
+  }
+
+  if (name === "login") {
+    // Always clear login fields & errors so previous session data never shows
+    const le = document.getElementById("login-email");
+    const lp = document.getElementById("login-pw");
+    if (le) { le.value = ""; le.classList.remove("error"); }
+    if (lp) { lp.value = ""; lp.classList.remove("error"); }
+    ["err-login-email","err-login-pw"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = "field-error";
+    });
+    // Re-focus email after a tick so browser autofill is suppressed
+    setTimeout(() => { if (le) le.focus(); }, 80);
+  }
+
+  if (name === "dashboard") {
+    const u = APP.user;
+    if (u) {
+      const uEl = document.getElementById("dash-username");
+      const aEl = document.getElementById("user-avatar");
+      const bEl = document.getElementById("dash-blood-info");
+      if (uEl) uEl.textContent = u.name ? u.name.split(" ")[0] : "User";
+      if (aEl) aEl.textContent = u.name ? u.name[0].toUpperCase() : "U";
+      if (bEl && u.blood) bEl.textContent = "Blood Group: " + u.blood + " · Ready to make a difference today!";
+    }
+    showDash("home");
+    setTimeout(initMainMap, 400);
+  }
+}
+
+function showDash(name) {
+  document.querySelectorAll(".dash-content").forEach(d => d.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  const sec = document.getElementById("dash-" + name);
+  const nav = document.getElementById("nav-" + name);
+  if (sec) sec.classList.add("active");
+  if (nav) nav.classList.add("active");
+  if (name === "map")           setTimeout(initMainMap, 300);
+  if (name === "my-requests")   renderMyRequests();
+  if (name === "notifications") { renderNotifications(); clearNotifBadge(); }
+  if (name === "admin")         { loadAdminPanel(); }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TOAST & POPUP
+// ════════════════════════════════════════════════════════════════
+function toast(msg, type = "success") {
+  const tc = document.getElementById("toast-container");
+  const t = document.createElement("div");
+  t.className = "toast";
+  const icoMap = { success:"fa-circle-check ico-s", error:"fa-circle-xmark ico-e", warning:"fa-triangle-exclamation ico-w" };
+  t.innerHTML = `<i class="fas ${icoMap[type]||icoMap.success}"></i>${msg}`;
+  tc.appendChild(t);
+  setTimeout(() => { t.style.opacity="0"; t.style.transform="translateX(120%)"; setTimeout(()=>t.remove(),400); }, 3200);
+}
+
+function showPopup(icon, title, msg, btnLabel, cb) {
+  document.getElementById("popup-icon").textContent  = icon;
+  document.getElementById("popup-title").textContent = title;
+  document.getElementById("popup-msg").textContent   = msg;
+  const btn = document.getElementById("popup-btn");
+  btn.textContent = btnLabel || "OK";
+  btn.onclick = () => { closePopup(); if (cb) cb(); };
+  document.getElementById("popup-overlay").classList.add("show");
+}
+function closePopup() { document.getElementById("popup-overlay").classList.remove("show"); }
+
+// ════════════════════════════════════════════════════════════════
+//  FORM HELPERS
+// ════════════════════════════════════════════════════════════════
+function setErr(id, show) { const e=document.getElementById(id); if(e) e.className="field-error"+(show?" show":""); }
+function setInpErr(id, show) { const e=document.getElementById(id); if(e) show?e.classList.add("error"):e.classList.remove("error"); }
+function validateEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+function validateMobile(v) { return /^[6-9]\d{9}$/.test(v.replace(/[\s\-+]/g,"")); }
+
+function checkPwStrength(pw) {
+  let s=0;
+  if(pw.length>=8)s++; if(/[A-Z]/.test(pw))s++; if(/[0-9]/.test(pw))s++; if(/[^a-zA-Z0-9]/.test(pw))s++;
+  const c=[{w:"0%",c:"transparent",t:""},{w:"25%",c:"#E8162B",t:"⚠️ Weak"},{w:"50%",c:"#F39C12",t:"😐 Fair"},{w:"75%",c:"#3498DB",t:"👍 Good"},{w:"100%",c:"#2ECC71",t:"✅ Strong!"}];
+  const cfg=c[s]||c[0];
+  const f=document.getElementById("pw-fill"); const l=document.getElementById("pw-label");
+  if(f){f.style.width=cfg.w;f.style.background=cfg.c;}
+  if(l){l.textContent=cfg.t;l.style.color=cfg.c;}
+}
+function togglePw(id,btn) {
+  const inp=document.getElementById(id);
+  inp.type=inp.type==="password"?"text":"password";
+  btn.querySelector("i").className=inp.type==="password"?"fas fa-eye":"fas fa-eye-slash";
+}
+
+// ════════════════════════════════════════════════════════════════
+//  REGISTER STEPS
+// ════════════════════════════════════════════════════════════════
+function goRegStep(n) {
+  [1,2,3].forEach(i => document.getElementById("reg-step"+i).style.display = i===n?"block":"none");
+  ["sd1","sd2","sd3"].forEach((id,i) => document.getElementById(id).className="step-dot"+(i<n?" done":""));
+}
+
+function regStep1() {
+  const name   = document.getElementById("reg-name").value.trim();
+  const email  = document.getElementById("reg-email").value.trim();
+  const mobile = document.getElementById("reg-mobile").value.trim();
+  const role   = document.getElementById("reg-role").value;
+  const blood  = document.getElementById("reg-blood").value;
+  let ok = true;
+  if(!name)               { setErr("err-name",  true); setInpErr("reg-name",  true); ok=false; } else { setErr("err-name",  false); setInpErr("reg-name",  false); }
+  if(!validateEmail(email)){ setErr("err-email",true); setInpErr("reg-email", true); ok=false; } else { setErr("err-email", false); setInpErr("reg-email", false); }
+  if(!validateMobile(mobile)){setErr("err-mobile",true);setInpErr("reg-mobile",true);ok=false;} else { setErr("err-mobile",false); setInpErr("reg-mobile",false); }
+  if(!role)               { setErr("err-role",  true); ok=false; } else setErr("err-role", false);
+  if(!blood)              { setErr("err-blood", true); ok=false; } else setErr("err-blood",false);
+  if(ok) goRegStep(2);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  REGISTER SUBMIT
+// ════════════════════════════════════════════════════════════════
+async function doRegister() {
+  const pw  = document.getElementById("reg-pw").value;
+  const cpw = document.getElementById("reg-cpw").value;
+  let ok = true;
+  if(pw.length < 6)  { setErr("err-pw",  true); setInpErr("reg-pw",  true); ok=false; } else { setErr("err-pw",  false); setInpErr("reg-pw",  false); }
+  if(pw !== cpw)     { setErr("err-cpw", true); setInpErr("reg-cpw", true); ok=false; } else { setErr("err-cpw", false); setInpErr("reg-cpw", false); }
+  if(!ok) return;
+
+  const name   = document.getElementById("reg-name").value.trim();
+  const email  = document.getElementById("reg-email").value.trim();
+  const mobile = document.getElementById("reg-mobile").value.trim();
+  const role   = document.getElementById("reg-role").value;
+  const blood  = document.getElementById("reg-blood").value;
+  const meds   = document.getElementById("reg-meds").value.trim();
+  const health = document.getElementById("reg-health").value.trim();
+
+  const btn = document.querySelector("#reg-step3 .btn-submit");
+  btn.textContent = "Creating…"; btn.disabled = true;
+
+  try {
+    if (!APP.firebaseReady) {
+      toast("Firebase not connected. Check your config.", "error");
+      btn.textContent = "🩸 Create Account"; btn.disabled = false;
+      return;
+    }
+    const cred = await auth.createUserWithEmailAndPassword(email, pw);
+    await cred.user.updateProfile({ displayName: name });
+    const profile = { uid: cred.user.uid, name, email, mobile, role, blood, meds, health, available: role==="donate"||role==="both", createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+    await db.collection("users").doc(cred.user.uid).set(profile);
+    APP.user = { uid: cred.user.uid, ...profile };
+    // Await location capture so browser grants geolocation within user-gesture context
+    await captureAndSaveLocation(cred.user.uid);
+    showPopup("🎉","Account Created!","Welcome to BloodLink! You're now part of a life-saving community.","Go to Dashboard", () => showPage("dashboard"));
+  } catch(e) {
+    toast(fbErr(e.code) || e.message, "error");
+  } finally {
+    btn.textContent = "🩸 Create Account"; btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById("login-email").value.trim();
+  const pw    = document.getElementById("login-pw").value;
+  let ok = true;
+  if(!validateEmail(email)){setErr("err-login-email",true);setInpErr("login-email",true);ok=false;}else{setErr("err-login-email",false);setInpErr("login-email",false);}
+  if(!pw)                  {setErr("err-login-pw",true);setInpErr("login-pw",true);ok=false;}else{setErr("err-login-pw",false);setInpErr("login-pw",false);}
+  if(!ok) return;
+
+  const btn = document.querySelector("#page-login .btn-submit");
+  btn.textContent = "Signing In…"; btn.disabled = true;
+
+  try {
+    if (!APP.firebaseReady) {
+      toast("Firebase not connected. Check your config.", "error");
+      btn.textContent = "Sign In →"; btn.disabled = false;
+      return;
+    }
+    const cred = await auth.signInWithEmailAndPassword(email, pw);
+    try {
+      const snap = await db.collection("users").doc(cred.user.uid).get();
+      APP.user = snap.exists ? { uid: cred.user.uid, ...snap.data() } : { uid: cred.user.uid, name: cred.user.displayName || email.split("@")[0], email, blood: "—" };
+    } catch(_) {
+      APP.user = { uid: cred.user.uid, name: cred.user.displayName || email.split("@")[0], email, blood: "—" };
+    }
+    // Await location capture so browser grants geolocation within user-gesture context
+    await captureAndSaveLocation(cred.user.uid);
+    showPopup("✅","Signed In!","Welcome back to BloodLink!","Go to Dashboard", () => showPage("dashboard"));
+  } catch(e) {
+    toast(fbErr(e.code) || e.message, "error");
+  } finally {
+    btn.textContent = "Sign In →"; btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  LOGOUT
+// ════════════════════════════════════════════════════════════════
+async function doLogout() {
+  if(auth) try { await auth.signOut(); } catch(_){}
+  APP.user = null; APP.requests = [];
+  if(mainMap)  { mainMap.remove();  mainMap  = null; }
+  if(searchMap){ searchMap.remove();searchMap = null; }
+  // Wipe login fields so next user doesn't see previous credentials
+  ["login-email","login-pw"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  showPage("index");
+  toast("Signed out successfully","success");
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FILE UPLOAD HELPER
+// ════════════════════════════════════════════════════════════════
+function handleFileSelect(input, boxId, nameId) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast("File too large — max 5MB", "error"); input.value = ""; return; }
+  const nameEl = document.getElementById(nameId);
+  const box = document.getElementById(boxId);
+  if (nameEl) { nameEl.textContent = "✓ " + file.name; nameEl.style.display = "block"; }
+  if (box) { box.style.borderColor = "#2ECC71"; box.style.background = "rgba(46,204,113,0.04)"; }
+  // Store file in window for later use
+  window._uploadedFiles = window._uploadedFiles || {};
+  window._uploadedFiles[boxId] = { file, name: file.name, size: file.size, type: file.type };
+}
+window.handleFileSelect = handleFileSelect;
+
+function getUploadedFile(boxId) {
+  return (window._uploadedFiles && window._uploadedFiles[boxId]) || null;
+}
+
+// Convert file to base64 for Firestore storage (for small files)
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  REQUEST BLOOD — now goes to admin first as PENDING
+// ════════════════════════════════════════════════════════════════
+async function submitRequest() {
+  const blood   = document.getElementById("req-blood").value;
+  const contact = document.getElementById("req-contact").value.trim();
+  const level   = document.getElementById("req-level").value;
+  let ok = true;
+  if(!blood)   {setErr("err-req-blood",true);ok=false;}   else setErr("err-req-blood",false);
+  if(!contact) {setErr("err-req-contact",true);ok=false;} else setErr("err-req-contact",false);
+  if(!level)   {setErr("err-req-level",true);ok=false;}   else setErr("err-req-level",false);
+  if(!ok) { toast("Please fill all required fields","error"); return; }
+
+  const uploadedFile = getUploadedFile("req-upload-box");
+
+  const reqData = {
+    uid:      APP.user ? APP.user.uid : "anonymous",
+    userName: APP.user ? APP.user.name : "Anonymous",
+    userEmail: APP.user ? APP.user.email : "",
+    blood, contact, level,
+    location: document.getElementById("req-location").value || "Not specified",
+    notes:    document.getElementById("req-notes").value,
+    status:   "pending",   // ← Admin must approve first
+    hasDocument: !!uploadedFile,
+    documentName: uploadedFile ? uploadedFile.name : null,
+    documentType: uploadedFile ? uploadedFile.type : null,
+    date: new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})
+  };
+
+  const btn = document.querySelector("#dash-request .btn-submit");
+  btn.textContent = "Submitting…"; btn.disabled = true;
+
+  try {
+    if (APP.firebaseReady && db) {
+      // Store base64 of small docs inline (under 500KB); larger ones just store metadata
+      if (uploadedFile && uploadedFile.size < 500 * 1024) {
+        try {
+          reqData.documentData = await fileToBase64(uploadedFile.file);
+        } catch(_) {}
+      }
+      const ref = await db.collection("requests").add({ ...reqData, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      reqData.id = ref.id;
+    } else {
+      reqData.id = "local_" + Date.now();
+    }
+    APP.requests.unshift(reqData);
+    ["req-blood","req-contact","req-location","req-level","req-notes"].forEach(id => { const el=document.getElementById(id); if(el)el.value=""; });
+    // Reset upload box
+    const box = document.getElementById("req-upload-box");
+    if (box) { box.style.borderColor = ""; box.style.background = ""; }
+    const nm = document.getElementById("req-file-name");
+    if (nm) { nm.style.display = "none"; nm.textContent = ""; }
+    if (window._uploadedFiles) delete window._uploadedFiles["req-upload-box"];
+
+    showPopup("⏳","Request Submitted!",
+      "Your blood request is now PENDING admin review. Once approved, it will be broadcast to nearby matching donors. You'll be notified of every update.",
+      "View My Requests", ()=>showDash("my-requests"));
+  } catch(e) {
+    toast("Failed: " + e.message,"error");
+  } finally {
+    btn.textContent = "🩸 Submit Request"; btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MY REQUESTS — with workflow status
+// ════════════════════════════════════════════════════════════════
+async function renderMyRequests() {
+  const c = document.getElementById("my-requests-container");
+  c.innerHTML = `<div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading…</div>`;
+
+  let all = [...APP.requests];
+
+  if (APP.firebaseReady && db && APP.user) {
+    try {
+      const snap = await db.collection("requests").where("uid","==",APP.user.uid).get();
+      const fromDB = snap.docs
+        .map(d => ({
+          id: d.id, ...d.data(),
+          date: d.data().createdAt?.toDate ? d.data().createdAt.toDate().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "—",
+          _ts: d.data().createdAt?.toMillis ? d.data().createdAt.toMillis() : 0
+        }))
+        .sort((a,b) => b._ts - a._ts);
+      const localIds = fromDB.map(r=>r.id);
+      const localOnly = APP.requests.filter(r=>!localIds.includes(r.id));
+      all = [...localOnly, ...fromDB];
+    } catch(e) {}
+
+    // Cross-check bloodRequests to find if any donor's form was approved for each request
+    // This upgrades the display status even if the requests doc is still "sent_to_donors"
+    if (all.length) {
+      try {
+        const brSnap = await db.collection("bloodRequests").where("requesterUid","==",APP.user.uid).get();
+        const bloodReqs = brSnap.docs.map(d=>({id:d.id,...d.data()}));
+
+        // Build a map: requestId → best status achieved by any donor for that request
+        const bestStatusByReqId = {};
+        const donorContactByReqId = {};
+        bloodReqs.forEach(br => {
+          const rid = br.requestId;
+          if (!rid) return;
+          const statusRank = { pending:1, donor_accepted:2, form_submitted:3, form_approved:4, accepted:4, form_rejected:1 };
+          const rank = statusRank[br.status] || 0;
+          if (!bestStatusByReqId[rid] || rank > (statusRank[bestStatusByReqId[rid]] || 0)) {
+            bestStatusByReqId[rid] = br.status;
+          }
+          // Capture donor contact if form approved
+          if (br.status === "form_approved" || br.status === "accepted") {
+            donorContactByReqId[rid] = {
+              donorName:   br.donorName   || "",
+              donorBlood:  br.donorBlood  || "",
+              donorArea:   br.donorArea   || "",
+              donorMobile: br.donorMobile || "",
+              donorEmail:  br.donorEmail  || ""
+            };
+          }
+        });
+
+        // Upgrade request status based on bloodRequests activity
+        all = all.map(r => {
+          const best = bestStatusByReqId[r.id];
+          const contact = donorContactByReqId[r.id];
+          let upgraded = { ...r };
+          if (best === "form_approved" || best === "accepted") {
+            upgraded.status = "form_approved";
+            upgraded._donorContact = contact;
+          } else if (best === "form_submitted" && (r.status === "sent_to_donors" || r.status === "pending")) {
+            upgraded.status = "donor_accepted";
+          } else if (best === "donor_accepted" && r.status === "sent_to_donors") {
+            upgraded.status = "donor_accepted";
+          }
+          return upgraded;
+        });
+      } catch(_) {}
+    }
+  }
+
+  if (!all.length) {
+    c.innerHTML = `<div class="empty-state"><i class="fas fa-clipboard-list"></i>No requests yet.<br><a onclick="showDash('request')" style="color:var(--red);cursor:pointer;margin-top:8px;display:inline-block;">Create your first request →</a></div>`;
+    return;
+  }
+
+  const statusMap = {
+    pending:         { badge: 'status-pending',       label: '⏳ Pending Admin Review', wf: 1 },
+    admin_approved:  { badge: 'status-approved',      label: '✅ Admin Approved',       wf: 2 },
+    admin_rejected:  { badge: 'status-rejected',      label: '❌ Admin Rejected',       wf: 0 },
+    sent_to_donors:  { badge: 'status-donor-pending', label: '📡 Sent to Donors',       wf: 2 },
+    donor_accepted:  { badge: 'status-form-review',   label: '🩺 Donor Form Submitted', wf: 3 },
+    form_approved:   { badge: 'status-contact-shared', label: '✅ Contact Shared',       wf: 4 },
+    active:          { badge: 'status-approved',      label: '✅ Active',               wf: 2 },
+    completed:       { badge: 'status-contact-shared', label: '✅ Completed',            wf: 4 }
+  };
+
+  c.innerHTML = all.map(r => {
+    const s = statusMap[r.status] || { badge: 'status-pending', label: r.status || 'pending', wf: 1 };
+    const wfSteps = [
+      { icon: '📝', label: 'Submitted' },
+      { icon: '🔍', label: 'Admin Review' },
+      { icon: '📡', label: 'Sent to Donors' },
+      { icon: '🩺', label: 'Health Form' },
+      { icon: '✅', label: 'Contact Shared' }
+    ];
+    const wfHtml = wfSteps.map((step, i) => {
+      const cls = i < s.wf ? 'done' : i === s.wf ? 'active' : 'waiting';
+      return `<div class="wf-step ${cls}">
+        <div class="wf-dot ${cls}">${step.icon}</div>
+        <div class="wf-label">${step.label}</div>
+      </div>`;
+    }).join('');
+
+    // Show donor contact card if status is form_approved and contact info available
+    const dc = r._donorContact;
+    const donorContactHtml = (r.status === 'form_approved' && dc) ? `
+      <div class="donor-info-card" style="margin-top:12px;">
+        <h5><i class="fas fa-user-nurse" style="margin-right:8px;"></i>Donor Contact — Check Notifications for full details</h5>
+        <div class="donor-info-row"><i class="fas fa-tint"></i><span>Blood Group: <b style="color:var(--red);">${dc.donorBlood || '—'}</b></span></div>
+        <div class="donor-info-row"><i class="fas fa-user"></i><span><b>${dc.donorName || '—'}</b></span></div>
+        ${dc.donorArea ? `<div class="donor-info-row"><i class="fas fa-location-dot"></i><span>${dc.donorArea}</span></div>` : ''}
+        ${dc.donorMobile ? `<div class="donor-info-row"><i class="fas fa-phone"></i><span><b style="color:#2ECC71;">${dc.donorMobile}</b></span></div>` : ''}
+        ${dc.donorEmail ? `<div class="donor-info-row"><i class="fas fa-envelope"></i><span>${dc.donorEmail}</span></div>` : ''}
+      </div>` : '';
+
+    return `<div class="req-card">
+      <div class="req-card-header">
+        <div class="req-card-title">
+          <span class="badge-blood-group">${r.blood}</span>
+          <span style="font-weight:600;font-size:0.95rem;">${r.location || 'No location'}</span>
+        </div>
+        <span class="${s.badge}">${s.label}</span>
+      </div>
+      <div class="req-card-meta">
+        <span><i class="fas fa-phone"></i>${r.contact}</span>
+        <span><i class="fas fa-calendar"></i>${r.date || '—'}</span>
+        <span><i class="fas fa-exclamation-circle"></i>${r.level || '—'}</span>
+        ${r.hasDocument ? `<span><i class="fas fa-file-medical" style="color:#3498DB;"></i>Document attached</span>` : ''}
+      </div>
+      <div class="workflow-steps">${wfHtml}</div>
+      ${donorContactHtml}
+      ${r.notes ? `<div class="req-notes-preview">${r.notes}</div>` : ''}
+      ${r.adminNote ? `<div style="margin-top:8px;font-size:0.8rem;background:rgba(243,156,18,0.06);border:1px solid rgba(243,156,18,0.2);border-radius:8px;padding:10px;color:rgba(255,255,255,0.6);"><i class="fas fa-comment" style="color:#F39C12;margin-right:6px;"></i>${r.adminNote}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  DONATE
+// ════════════════════════════════════════════════════════════════
+async function submitDonate() {
+  const blood = document.getElementById("don-blood").value;
+  const loc   = document.getElementById("don-loc").value.trim();
+  let ok = true;
+  if(!blood){setErr("err-don-blood",true);ok=false;}else setErr("err-don-blood",false);
+  if(!loc)  {setErr("err-don-loc",  true);ok=false;}else setErr("err-don-loc",  false);
+  if(!ok){toast("Please fill all required fields","error");return;}
+
+  const btn = document.querySelector("#dash-donate .btn-submit");
+  btn.textContent = "Registering…"; btn.disabled = true;
+
+  let lat=null, lng=null;
+  try {
+    const pos = await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:6000}));
+    lat = pos.coords.latitude; lng = pos.coords.longitude;
+  } catch(_) {}
+
+  try {
+    if (APP.firebaseReady && db && APP.user) {
+      const upd = { blood, area: loc, available: true };
+      if(lat) { upd.lat = lat; upd.lng = lng; }
+      await db.collection("users").doc(APP.user.uid).update(upd);
+    }
+    if(APP.user) { APP.user.blood=blood; APP.user.area=loc; APP.user.available=true; if(lat){APP.user.lat=lat;APP.user.lng=lng;} }
+    showPopup("❤️","Registered as Donor!","Thank you! You are now registered as a blood donor. Nearby patients will be able to contact you.","Back to Home", ()=>showDash("home"));
+  } catch(e) {
+    toast("Failed: "+e.message,"error");
+  } finally {
+    btn.textContent = "🩸 Register as Donor"; btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SEARCH DONORS
+// ════════════════════════════════════════════════════════════════
+async function searchDonors() {
+  const blood  = document.getElementById("search-blood").value;
+  const radius = parseInt(document.getElementById("search-radius").value) || 10;
+  const btn    = document.querySelector("#dash-search .btn-submit");
+  btn.textContent = "Searching…"; btn.disabled = true;
+
+  try {
+    let donors = [...MOCK_DONORS];
+
+    if (APP.firebaseReady && db) {
+      try {
+        const snap = await db.collection("users").where("available","==",true).get();
+        // Use lat/lng from Firestore — these are updated on every sign-in (latest location)
+        let fromDB = snap.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.lat&&u.lng);
+        // Filter by blood compatibility: show donors who CAN donate to the searched blood group
+        if(blood) fromDB = fromDB.filter(d => d.blood && canDonorHelp(blood, d.blood));
+        if(fromDB.length) donors = fromDB;
+      } catch(_) {}
+    }
+
+    // Apply same compatibility filter to mock donors fallback
+    if(blood) donors = donors.filter(d => d.blood && canDonorHelp(blood, d.blood));
+
+    if(!userLatLng) {
+      try {
+        const pos = await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:6000}));
+        userLatLng = {lat:pos.coords.latitude, lng:pos.coords.longitude};
+      } catch(_) {}
+    }
+
+    let filtered = donors;
+    if(userLatLng) {
+      filtered = donors.filter(d=>haversine(userLatLng.lat,userLatLng.lng,d.lat,d.lng)<=radius);
+    }
+
+    document.getElementById("search-results").style.display = "block";
+    const list = document.getElementById("donor-list");
+
+    // Build label: if blood selected, show what compatibility means
+    const compatLabel = blood
+      ? `<div style="background:rgba(232,22,43,0.07);border:1px solid rgba(232,22,43,0.18);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:0.82rem;color:rgba(255,255,255,0.55);">
+          <i class="fas fa-circle-info" style="color:var(--red);margin-right:6px;"></i>
+          Showing donors compatible with <b style="color:var(--red);">${blood}</b> — these blood types can safely donate to ${blood}.
+        </div>`
+      : '';
+
+    if(!filtered.length) {
+      list.innerHTML = compatLabel + `<div class="empty-state"><i class="fas fa-user-slash"></i>No compatible donors found within ${radius} km. Try a wider radius.</div>`;
+    } else {
+      list.innerHTML = compatLabel + filtered.map(d=>`
+        <div class="donor-card" id="dcard-${d.uid||d.name.replace(/\s/g,'')}">
+          <div class="donor-avatar">${d.blood}</div>
+          <div class="donor-info">
+            <h4>${d.name}</h4>
+            <p><i class="fas fa-location-dot" style="color:var(--red);margin-right:4px;"></i>${d.area||"Nearby"}${userLatLng?` · ${haversine(userLatLng.lat,userLatLng.lng,d.lat,d.lng).toFixed(1)} km`:""}</p>
+          </div>
+          <div class="donor-badge">
+            <span class="badge-blood-group">${d.blood}</span>
+            <button class="btn-request-blood" onclick="sendBloodRequest(this,'${d.uid||""}','${d.name}','${d.blood}','${d.area||"Nearby"}')">
+              <i class="fas fa-droplet"></i> Request
+            </button>
+          </div>
+        </div>`).join("");
+      toast(`Found ${filtered.length} compatible donor${filtered.length>1?"s":""} within ${radius} km`,"success");
+    }
+
+    setTimeout(()=>initSearchMap(filtered, radius), 200);
+  } catch(e) {
+    toast("Search error: "+e.message,"error");
+  } finally {
+    btn.textContent = "🔍 Search"; btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MAP HELPERS
+// ════════════════════════════════════════════════════════════════
+function bloodColor(bg) {
+  return {"O+":"#E8162B","O-":"#9B0E1E","A+":"#F39C12","A-":"#E67E22","B+":"#3498DB","B-":"#2980B9","AB+":"#9B59B6","AB-":"#6C3483"}[bg]||"#E8162B";
+}
+function makeDropIcon(blood) {
+  const c = bloodColor(blood);
+  return L.divIcon({
+    html:`<svg xmlns='http://www.w3.org/2000/svg' width='36' height='44' viewBox='0 0 36 44'>
+      <path d='M18 2 C18 2 2 18 2 28 A16 16 0 0 0 34 28 C34 18 18 2 18 2Z' fill='${c}' stroke='white' stroke-width='2'/>
+      <text x='18' y='32' text-anchor='middle' font-family='monospace' font-size='8' font-weight='bold' fill='white'>${blood}</text>
+    </svg>`,
+    iconSize:[36,44], iconAnchor:[18,44], popupAnchor:[0,-46], className:""
+  });
+}
+function makeUserIcon() {
+  return L.divIcon({
+    html:`<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'>
+      <circle cx='22' cy='22' r='20' fill='#2ECC71' stroke='white' stroke-width='3'/>
+      <circle cx='22' cy='22' r='7' fill='white'/>
+      <text x='22' y='39' text-anchor='middle' font-family='sans-serif' font-size='7' font-weight='bold' fill='white'>YOU</text>
+    </svg>`,
+    iconSize:[44,44], iconAnchor:[22,22], popupAnchor:[0,-24], className:""
+  });
+}
+function haversine(lat1,lng1,lat2,lng2) {
+  const R=6371, dL=(lat2-lat1)*Math.PI/180, dN=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dL/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dN/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+// ════════════════════════════════════════════════════════════════
+//  BLOOD REQUEST SYSTEM — with document upload
+// ════════════════════════════════════════════════════════════════
+
+// Called when "Request" button is clicked on a donor card
+async function sendBloodRequest(btn, donorUid, donorName, donorBlood, donorArea) {
+  if (!APP.user) { toast("Please log in to send a blood request", "error"); return; }
+  const requester = APP.user;
+  const uploadedFile = getUploadedFile("search-upload-box");
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+  try {
+    const reqData = {
+      donorUid,
+      donorName,
+      donorBlood,
+      donorArea,
+      requesterUid: requester.uid,
+      requesterName: requester.name || "Anonymous",
+      requesterBlood: requester.blood || "Unknown",
+      requesterMobile: requester.mobile || "",
+      requesterEmail: requester.email || "",
+      hasDocument: !!uploadedFile,
+      documentName: uploadedFile ? uploadedFile.name : null,
+      status: "pending_admin",   // ← goes to admin first
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    if (APP.firebaseReady && db) {
+      if (uploadedFile && uploadedFile.size < 500 * 1024) {
+        try { reqData.documentData = await fileToBase64(uploadedFile.file); } catch(_) {}
+      }
+      await db.collection("bloodRequests").add(reqData);
+    } else {
+      window._localRequests = window._localRequests || [];
+      window._localRequests.push({ ...reqData, id: "local_" + Date.now(), createdAt: new Date() });
+    }
+
+    btn.innerHTML = '<i class="fas fa-clock"></i> Pending';
+    btn.classList.add("sent");
+    toast(`Request sent to ${donorName}! Awaiting admin verification.`, "success");
+
+  } catch (e) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-droplet"></i> Request';
+    toast("Failed to send request: " + e.message, "error");
+  }
+}
+window.sendBloodRequest = sendBloodRequest;
+
+// ── Render Notifications tab ──────────────────────────────────
+// ════════════════════════════════════════════════════════════════
+//  NOTIFICATIONS — full workflow-aware rendering
+// ════════════════════════════════════════════════════════════════
+async function renderNotifications() {
+  const donorList     = document.getElementById("donor-requests-list");
+  const requesterList = document.getElementById("requester-contacts-list");
+  if (!APP.user) return;
+  const uid = APP.user.uid;
+
+  // ── DONOR PANEL: requests where admin approved & sent to this donor ──
+  if (donorList) {
+    donorList.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-spinner fa-spin" style="color:var(--red);"></i> Loading…</div>`;
+    try {
+      if (APP.firebaseReady && db) {
+        const snap = await db.collection("bloodRequests").where("donorUid","==",uid).get();
+        const list = snap.docs.map(d=>({id:d.id,...d.data()}))
+          .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))
+          .slice(0,30);
+        renderDonorRequests(donorList, list);
+      } else renderDonorRequests(donorList, []);
+    } catch(e) {
+      donorList.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-triangle-exclamation" style="color:var(--red);"></i> ${e.message}</div>`;
+    }
+  }
+
+  // ── REQUESTER PANEL: status updates for requests this user made ──
+  if (requesterList) {
+    requesterList.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-spinner fa-spin" style="color:var(--red);"></i> Loading…</div>`;
+    try {
+      if (APP.firebaseReady && db) {
+        const snap = await db.collection("bloodRequests").where("requesterUid","==",uid).get();
+        const list = snap.docs.map(d=>({id:d.id,...d.data()}))
+          .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))
+          .slice(0,30);
+        renderRequesterUpdates(requesterList, list);
+      } else renderRequesterUpdates(requesterList, []);
+    } catch(e) {
+      requesterList.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-triangle-exclamation" style="color:var(--red);"></i> ${e.message}</div>`;
+    }
+  }
+}
+window.renderNotifications = renderNotifications;
+
+// ── Render for DONOR: incoming requests they need to act on ───
+function renderDonorRequests(container, list) {
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-bell-slash"></i> No incoming requests yet.<br><small style="color:rgba(255,255,255,0.3);margin-top:8px;display:block;">When admin approves a request matching your blood type, it will appear here.</small></div>`;
+    return;
+  }
+  container.innerHTML = list.map(r => {
+    const ts = r.createdAt?.toDate?.() ? r.createdAt.toDate().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "Just now";
+
+    // Already filled health form
+    if (r.status === "form_submitted" || r.status === "form_approved") {
+      const badge = r.status === "form_approved" ? `<span class="notif-status-badge accepted">Form Approved ✅</span>` : `<span class="notif-status-badge" style="background:rgba(26,188,156,0.15);color:#1ABC9C;border:1px solid rgba(26,188,156,0.3);">Form Under Review 🔍</span>`;
+      return `<div class="notif-card form-submitted">
+        <div class="notif-header">
+          <span class="notif-title">🩺 Health Form Submitted</span>${badge}
+        </div>
+        <div class="notif-body">For: <b>${r.requesterName}</b> needing <b style="color:var(--red);">${r.donorBlood}</b>.<br>
+        ${r.status==="form_approved" ? "✅ Admin approved your form. Your contact has been shared with the requester!" : "⏳ Admin is reviewing your pre-donation health form."}</div>
+        <div style="font-size:0.75rem;color:rgba(255,255,255,0.3);">${ts}</div>
+      </div>`;
+    }
+    // Donor accepted but needs to fill form
+    if (r.status === "donor_accepted") {
+      return `<div class="notif-card admin-check" id="notif-${r.id}">
+        <div class="notif-header">
+          <span class="notif-title">✅ You Accepted — Fill Health Form</span>
+          <span class="notif-status-badge" style="background:rgba(52,152,219,0.15);color:#3498DB;border:1px solid rgba(52,152,219,0.3);">Fill Form</span>
+        </div>
+        <div class="notif-body">You accepted the request from <b>${r.requesterName}</b>.<br>
+        Please fill the pre-donation health form. Admin will verify and then share your contact with the requester.</div>
+        <div style="font-size:0.75rem;color:rgba(255,255,255,0.3);margin-bottom:12px;">${ts}</div>
+        <div class="notif-actions">
+          <button class="btn-accept" onclick="openPreDonationForm('${r.id}','${r.requesterUid}')"><i class="fas fa-clipboard-list"></i> Fill Health Form</button>
+        </div>
+      </div>`;
+    }
+    // Declined
+    if (r.status === "declined") {
+      return `<div class="notif-card declined">
+        <div class="notif-header">
+          <span class="notif-title">${r.requesterName} — ${r.requesterBlood||'—'}</span>
+          <span class="notif-status-badge declined">Declined</span>
+        </div>
+        <div style="font-size:0.75rem;color:rgba(255,255,255,0.3);">${ts}</div>
+      </div>`;
+    }
+    // Pending admin or pending donor action
+    return `<div class="notif-card new" id="notif-${r.id}">
+      <div class="notif-header">
+        <span class="notif-title">🩸 Blood Request from ${r.requesterName}</span>
+        <span class="notif-status-badge pending">New Request</span>
+      </div>
+      <div class="notif-body">
+        <b>${r.requesterName}</b> urgently needs <b style="color:var(--red);">${r.donorBlood}</b> blood.
+        ${r.requesterBlood ? `<br>Their blood group: <b>${r.requesterBlood}</b>` : ""}
+        ${r.requesterEmail ? `<br><i class="fas fa-envelope" style="color:rgba(255,255,255,0.4);margin-right:4px;"></i>${r.requesterEmail}` : ""}
+        ${r.hasDocument ? `<br><span style="color:#3498DB;font-size:0.78rem;"><i class="fas fa-file-medical" style="margin-right:4px;"></i>Document attached</span>` : ""}
+      </div>
+      <div style="font-size:0.75rem;color:rgba(255,255,255,0.3);margin-bottom:12px;">${ts}</div>
+      <div class="notif-actions">
+        <button class="btn-accept" onclick="respondToRequest('${r.id}','accept',this)"><i class="fas fa-check"></i> Accept & Fill Form</button>
+        <button class="btn-decline" onclick="respondToRequest('${r.id}','decline',this)"><i class="fas fa-times"></i> Decline</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── Render for REQUESTER: status updates on their requests ────
+function renderRequesterUpdates(container, list) {
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:20px 0;"><i class="fas fa-address-card"></i> No updates yet.<br><small style="color:rgba(255,255,255,0.3);margin-top:8px;display:block;">Your request status updates will appear here.</small></div>`;
+    return;
+  }
+  container.innerHTML = list.map(r => {
+    const ts = r.createdAt?.toDate?.() ? r.createdAt.toDate().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "";
+    const statusInfo = {
+      pending_admin:   { cls:"notif-card", badge:`<span class="status-pending">⏳ Pending Admin</span>`,  msg:"Your request is awaiting admin verification." },
+      admin_rejected:  { cls:"notif-card declined", badge:`<span class="status-rejected">❌ Rejected</span>`, msg:`Admin rejected this request.${r.adminNote?`<br><small style="color:#F39C12;">Note: ${r.adminNote}</small>`:""}` },
+      sent_to_donors:  { cls:"notif-card new", badge:`<span class="status-donor-pending">📡 Sent to Donors</span>`, msg:"Admin approved your request! It has been broadcast to nearby matching donors." },
+      donor_accepted:  { cls:"notif-card admin-check", badge:`<span class="status-form-review">🩺 Donor Filling Form</span>`, msg:"A donor accepted! They are filling their pre-donation health form." },
+      form_submitted:  { cls:"notif-card admin-check", badge:`<span class="status-form-review">🔍 Form Under Review</span>`, msg:"The donor's health form is being reviewed by admin." },
+      form_approved:   { cls:"notif-card accepted", badge:`<span class="status-contact-shared">✅ Contact Shared</span>`, msg:"" },
+      accepted:        { cls:"notif-card accepted", badge:`<span class="status-contact-shared">✅ Contact Shared</span>`, msg:"" },
+    };
+    const info = statusInfo[r.status] || { cls:"notif-card", badge:`<span class="status-pending">${r.status||"pending"}</span>`, msg:"Request in progress." };
+
+    // Show full donor contact if form_approved or accepted
+    const donorContact = (r.status==="form_approved" || r.status==="accepted") ? `
+      <div class="donor-info-card">
+        <h5><i class="fas fa-user-nurse" style="margin-right:8px;"></i>Donor Contact Details</h5>
+        <div class="donor-info-row"><i class="fas fa-user"></i><span><b>${r.donorName||"—"}</b></span></div>
+        <div class="donor-info-row"><i class="fas fa-tint"></i><span>Blood Group: <b style="color:var(--red);">${r.donorBlood||"—"}</b></span></div>
+        <div class="donor-info-row"><i class="fas fa-location-dot"></i><span>${r.donorArea||"—"}</span></div>
+        ${r.donorMobile ? `<div class="donor-info-row"><i class="fas fa-phone"></i><span><b style="color:#2ECC71;">${r.donorMobile}</b></span></div>` : ""}
+        ${r.donorEmail  ? `<div class="donor-info-row"><i class="fas fa-envelope"></i><span>${r.donorEmail}</span></div>` : ""}
+      </div>` : "";
+
+    return `<div class="${info.cls}">
+      <div class="notif-header">
+        <span class="notif-title">🩸 Request for ${r.donorBlood||r.donorName||"Donor"}</span>
+        ${info.badge}
+      </div>
+      ${info.msg ? `<div class="notif-body">${info.msg}</div>` : ""}
+      ${donorContact}
+      <div style="font-size:0.75rem;color:rgba(255,255,255,0.3);margin-top:8px;">${ts}</div>
+    </div>`;
+  }).join("");
+}
+
+// ── Donor: Accept → opens pre-donation form / Decline ────────
+async function respondToRequest(reqId, action, btn) {
+  if (!APP.user) return;
+  btn.disabled = true;
+  const card = document.getElementById("notif-" + reqId);
+
+  try {
+    if (action === "accept") {
+      // Update status to donor_accepted, then open health form
+      if (APP.firebaseReady && db) {
+        await db.collection("bloodRequests").doc(reqId).update({
+          status: "donor_accepted",
+          donorName: APP.user.name || "Donor",
+          donorMobile: APP.user.mobile || "",
+          donorEmail: APP.user.email || "",
+          donorBlood: APP.user.blood || "",
+          donorArea: APP.user.area || "",
+          respondedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      if (card) {
+        card.className = "notif-card admin-check";
+        card.innerHTML = `<div class="notif-header">
+          <span class="notif-title">✅ Accepted — Now fill health form</span>
+          <span class="notif-status-badge" style="background:rgba(52,152,219,0.15);color:#3498DB;border:1px solid rgba(52,152,219,0.3);">Fill Form</span>
+        </div>
+        <div class="notif-body">Great! Please fill your pre-donation health form so admin can verify and share your contact with the requester.</div>
+        <div class="notif-actions" style="margin-top:12px;">
+          <button class="btn-accept" onclick="openPreDonationForm('${reqId}','')"><i class="fas fa-clipboard-list"></i> Fill Health Form Now</button>
+        </div>`;
+      }
+      toast("Request accepted! Please fill the health form.", "success");
+    } else {
+      if (APP.firebaseReady && db) {
+        await db.collection("bloodRequests").doc(reqId).update({
+          status: "declined",
+          respondedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      if (card) {
+        card.className = "notif-card declined";
+        card.innerHTML = `<div class="notif-header"><span class="notif-title">Request Declined</span><span class="notif-status-badge declined">Declined</span></div>`;
+      }
+      toast("Request declined.", "warning");
+    }
+  } catch(e) {
+    btn.disabled = false;
+    toast("Error: " + e.message, "error");
+  }
+}
+window.respondToRequest = respondToRequest;
+
+// ════════════════════════════════════════════════════════════════
+//  PRE-DONATION HEALTH FORM
+// ════════════════════════════════════════════════════════════════
+function openPreDonationForm(requestId, requesterUid) {
+  document.getElementById("pre-form-request-id").value = requestId;
+  document.getElementById("pre-form-requester-uid").value = requesterUid;
+  // Clear previous values
+  ["pdf-age","pdf-weight","pdf-meds-detail","pdf-last-donation"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = "";
+  });
+  document.querySelectorAll("[name='pdf-gender'],[name='pdf-meds'],[name='pdf-alcohol'],[name='pdf-fever']").forEach(r => r.checked = false);
+  document.querySelectorAll(".pdf-condition").forEach(c => c.checked = false);
+  const decl = document.getElementById("pdf-declare"); if (decl) decl.checked = false;
+  document.getElementById("pre-donation-modal").classList.add("show");
+}
+window.openPreDonationForm = openPreDonationForm;
+
+function closePreDonationForm() {
+  document.getElementById("pre-donation-modal").classList.remove("show");
+}
+window.closePreDonationForm = closePreDonationForm;
+
+async function submitPreDonationForm() {
+  const reqId     = document.getElementById("pre-form-request-id").value;
+  const age       = document.getElementById("pdf-age").value;
+  const weight    = document.getElementById("pdf-weight").value;
+  const gender    = document.querySelector("[name='pdf-gender']:checked")?.value || "";
+  const meds      = document.querySelector("[name='pdf-meds']:checked")?.value || "";
+  const medsDetail= document.getElementById("pdf-meds-detail").value.trim();
+  const alcohol   = document.querySelector("[name='pdf-alcohol']:checked")?.value || "";
+  const fever     = document.querySelector("[name='pdf-fever']:checked")?.value || "";
+  const lastDon   = document.getElementById("pdf-last-donation").value;
+  const declared  = document.getElementById("pdf-declare").checked;
+  const conditions= [...document.querySelectorAll(".pdf-condition:checked")].map(c=>c.value);
+
+  // Validation
+  if (!age || !weight || !gender) { toast("Please fill Age, Weight, and Gender", "error"); return; }
+  if (!meds || !alcohol || !fever) { toast("Please answer all health questions", "error"); return; }
+  if (!declared) { toast("Please read and accept the declaration", "error"); return; }
+
+  const btn = document.querySelector("#pre-donation-modal .btn-submit");
+  btn.textContent = "Submitting…"; btn.disabled = true;
+
+  const formData = {
+    age: parseInt(age), weight: parseInt(weight), gender, medications: meds,
+    medicationDetails: medsDetail, conditions, alcoholLast24h: alcohol,
+    feverLast2weeks: fever, lastDonation: lastDon,
+    donorUid: APP.user?.uid || "", donorName: APP.user?.name || "",
+    donorBlood: APP.user?.blood || "", donorMobile: APP.user?.mobile || "",
+    donorEmail: APP.user?.email || "", donorArea: APP.user?.area || "",
+    submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  // Auto-flag if conditions indicate ineligibility
+  const highRisk = ["Hepatitis/HIV","Heart Disease"].some(c => conditions.includes(c));
+  const recentIssue = alcohol === "Yes" || fever === "Yes";
+  formData.adminFlag = highRisk ? "HIGH_RISK" : recentIssue ? "REVIEW" : "CLEAR";
+
+  try {
+    if (APP.firebaseReady && db && reqId) {
+      // Store form in sub-collection
+      await db.collection("bloodRequests").doc(reqId).collection("healthForm").add(formData);
+      // Update request status
+      await db.collection("bloodRequests").doc(reqId).update({
+        status: "form_submitted",
+        formFlag: formData.adminFlag,
+        formSubmittedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    closePreDonationForm();
+    showPopup("🩺", "Health Form Submitted!", "Thank you! Our admin team will review your health form. If approved, your contact details will be shared with the requester. This usually takes a few minutes.", "OK", () => renderNotifications());
+  } catch(e) {
+    toast("Error submitting form: " + e.message, "error");
+  } finally {
+    btn.textContent = "Submit Health Form"; btn.disabled = false;
+  }
+}
+window.submitPreDonationForm = submitPreDonationForm;
+
+// ════════════════════════════════════════════════════════════════
+//  ADMIN PANEL
+// ════════════════════════════════════════════════════════════════
+function switchAdminTab(tab) {
+  ["requests","forms","all"].forEach(t => {
+    document.getElementById("admin-tab-"+t).style.display = t===tab?"block":"none";
+    const btn = document.getElementById("atab-"+t);
+    if (btn) btn.classList.toggle("active", t===tab);
+  });
+}
+window.switchAdminTab = switchAdminTab;
+
+async function loadAdminPanel() {
+  if (!APP.isAdmin) {
+    toast("Access denied — admin only", "error");
+    showDash("home"); return;
+  }
+  switchAdminTab("requests");
+  await Promise.all([loadAdminPendingRequests(), loadAdminForms(), updateAdminStats()]);
+}
+window.loadAdminPanel = loadAdminPanel;
+
+async function updateAdminStats() {
+  if (!APP.firebaseReady || !db) return;
+  try {
+    const [reqSnap, formSnap] = await Promise.all([
+      db.collection("requests").get(),
+      db.collection("bloodRequests").get()
+    ]);
+    const reqs = reqSnap.docs.map(d=>d.data());
+    const bReqs = formSnap.docs.map(d=>d.data());
+    document.getElementById("stat-pending").textContent = reqs.filter(r=>r.status==="pending").length;
+    document.getElementById("stat-forms").textContent   = bReqs.filter(r=>r.status==="form_submitted").length;
+    document.getElementById("stat-approved").textContent= reqs.filter(r=>r.status!=="pending"&&r.status!=="admin_rejected").length;
+    document.getElementById("stat-donors-notified").textContent = bReqs.filter(r=>["donor_accepted","form_submitted","form_approved","accepted"].includes(r.status)).length;
+  } catch(_) {}
+}
+
+async function loadAdminPendingRequests() {
+  const list = document.getElementById("admin-pending-list");
+  if (!list) return;
+  list.innerHTML = `<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading…</div>`;
+  try {
+    if (!APP.firebaseReady || !db) { list.innerHTML = `<div class="empty-state">Firebase not connected.</div>`; return; }
+    const snap = await db.collection("requests").get();
+    const pending = snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(r => r.status === "pending" || !r.status)
+      .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+
+    const all = snap.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+
+    document.getElementById("admin-all-list").innerHTML = all.length ? all.map(r => renderAdminRequestCard(r, false)).join("") : `<div class="empty-state"><i class="fas fa-inbox"></i> No requests found.</div>`;
+
+    if (!pending.length) { list.innerHTML = `<div class="empty-state"><i class="fas fa-check-circle" style="color:#2ECC71;"></i> No pending requests! All caught up.</div>`; return; }
+    list.innerHTML = pending.map(r => renderAdminRequestCard(r, true)).join("");
+  } catch(e) {
+    list.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation" style="color:var(--red);"></i> Error: ${e.message}</div>`;
+  }
+}
+window.loadAdminPendingRequests = loadAdminPendingRequests;
+
+function renderAdminRequestCard(r, showActions) {
+  const ts = r.createdAt?.toDate?.() ? r.createdAt.toDate().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "—";
+  const levelColors = { high:"#E8162B", medium:"#F39C12", low:"#2ECC71" };
+  const statusLabels = { pending:"⏳ Pending", admin_approved:"✅ Approved", admin_rejected:"❌ Rejected", sent_to_donors:"📡 Sent to Donors", donor_accepted:"🩺 Donor Accepted", form_submitted:"📋 Form Submitted", form_approved:"✅ Completed" };
+  return `<div class="admin-request-card" id="admin-req-${r.id}">
+    <div class="admin-card-header">
+      <div>
+        <span class="badge-blood-group" style="font-size:1rem;padding:5px 14px;">${r.blood}</span>
+        <span style="font-weight:600;font-size:0.95rem;margin-left:10px;">${r.userName||"Unknown"}</span>
+      </div>
+      <span class="${r.status==="pending"?"status-pending":r.status==="admin_approved"||r.status==="sent_to_donors"?"status-approved":r.status==="admin_rejected"?"status-rejected":"status-form-review"}">${statusLabels[r.status]||r.status||"pending"}</span>
+    </div>
+    <div class="admin-card-meta">
+      <span><i class="fas fa-phone"></i>${r.contact||"—"}</span>
+      <span><i class="fas fa-location-dot"></i>${r.location||"—"}</span>
+      <span><i class="fas fa-clock"></i>${ts}</span>
+      <span style="color:${levelColors[r.level]||"#fff"};"><i class="fas fa-circle" style="font-size:0.55rem;"></i>${r.level||"—"} priority</span>
+      ${r.userEmail?`<span><i class="fas fa-envelope"></i>${r.userEmail}</span>`:""}
+    </div>
+    ${r.notes?`<div style="font-size:0.82rem;color:rgba(255,255,255,0.4);margin-bottom:8px;font-style:italic;">"${r.notes}"</div>`:""}
+    ${r.hasDocument?`<div style="margin-bottom:10px;"><button class="btn-view-doc" onclick="viewDocument('${r.id}','${r.documentName||"Document"}')"><i class="fas fa-file-medical"></i> View Document: ${r.documentName||"Attached"}</button></div>`:""}
+    ${showActions ? `<div class="admin-actions">
+      <button class="btn-admin-approve" onclick="adminApproveRequest('${r.id}',this)"><i class="fas fa-check"></i> Approve & Broadcast</button>
+      <button class="btn-admin-reject" onclick="adminRejectRequest('${r.id}',this)"><i class="fas fa-times"></i> Reject</button>
+    </div>` : ""}
+    ${r.adminNote?`<div style="margin-top:10px;font-size:0.78rem;background:rgba(255,255,255,0.04);border-radius:8px;padding:8px 12px;color:rgba(255,255,255,0.5);"><i class="fas fa-comment" style="color:#F39C12;margin-right:6px;"></i>${r.adminNote}</div>`:""}
+  </div>`;
+}
+
+async function adminApproveRequest(reqId, btn) {
+  btn.disabled = true; btn.textContent = "Approving…";
+  try {
+    if (!APP.firebaseReady || !db) { toast("Firebase not connected","error"); btn.disabled=false; btn.innerHTML='<i class="fas fa-check"></i> Approve & Broadcast'; return; }
+
+    // Get request details
+    const reqDoc = await db.collection("requests").doc(reqId).get();
+    if (!reqDoc.exists) { toast("Request not found","error"); btn.disabled=false; btn.innerHTML='<i class="fas fa-check"></i> Approve & Broadcast'; return; }
+    const reqData = reqDoc.data();
+
+    // Update request status to sent_to_donors
+    try {
+      await db.collection("requests").doc(reqId).update({
+        status: "sent_to_donors",
+        adminApprovedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        adminApprovedBy: APP.user ? APP.user.uid : "admin"
+      });
+    } catch(updateErr) {
+      // If permission denied on update, try set with merge
+      await db.collection("requests").doc(reqId).set({
+        status: "sent_to_donors",
+        adminApprovedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        adminApprovedBy: APP.user ? APP.user.uid : "admin"
+      }, { merge: true });
+    }
+
+    // Find all available donors with matching blood type
+    const donorsSnap = await db.collection("users").where("available","==",true).get();
+    const matchingDonors = donorsSnap.docs
+      .map(d=>({uid:d.id,...d.data()}))
+      .filter(d => d.uid !== reqData.uid && d.blood && reqData.blood && canDonorHelp(reqData.blood, d.blood));
+
+    // Write bloodRequest docs individually (avoids batch permission issues)
+    let notified = 0;
+    const notifData = {
+      requesterUid: reqData.uid || "",
+      requesterName: reqData.userName || "Unknown",
+      requesterBlood: reqData.blood,
+      requesterMobile: reqData.contact || "",
+      requesterEmail: reqData.userEmail || "",
+      requestId: reqId,
+      hasDocument: reqData.hasDocument || false,
+      documentName: reqData.documentName || null,
+      status: "pending",
+      adminApproved: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    for (const donor of matchingDonors) {
+      try {
+        await db.collection("bloodRequests").add({
+          ...notifData,
+          donorUid: donor.uid,
+          donorName: donor.name || "Donor",
+          donorBlood: donor.blood || reqData.blood,
+          donorArea: donor.area || ""
+        });
+        notified++;
+      } catch(donorErr) {
+        console.warn("Could not notify donor", donor.uid, donorErr.message);
+      }
+    }
+
+    // If no registered donors found, still mark as approved with a note
+    if (matchingDonors.length === 0) {
+      toast("✅ Approved! No matching donors currently registered — request marked active.", "success");
+    } else {
+      toast("✅ Approved! Notified " + notified + " of " + matchingDonors.length + " matching donor(s).", "success");
+    }
+
+    const card = document.getElementById("admin-req-"+reqId);
+    if (card) { card.style.opacity = "0.5"; card.style.pointerEvents = "none"; }
+    await loadAdminPendingRequests();
+    updateAdminStats();
+  } catch(e) {
+    // Provide specific message for common Firestore permission error
+    if (e.code === "permission-denied" || e.message.includes("Missing or insufficient permissions")) {
+      toast("❌ Permission denied — update your Firestore security rules to allow admin writes. See README for rules.", "error");
+    } else {
+      toast("Error: "+e.message,"error");
+    }
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Approve & Broadcast';
+  }
+}
+window.adminApproveRequest = adminApproveRequest;
+
+async function adminRejectRequest(reqId, btn) {
+  const reason = prompt("Reason for rejection (optional):") || "Does not meet requirements";
+  if (reason === null) return; // cancelled
+  btn.disabled = true;
+  try {
+    if (APP.firebaseReady && db) {
+      try {
+        await db.collection("requests").doc(reqId).update({
+          status: "admin_rejected",
+          adminNote: reason,
+          adminRejectedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch(_) {
+        await db.collection("requests").doc(reqId).set({
+          status: "admin_rejected",
+          adminNote: reason,
+          adminRejectedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+    }
+    toast("Request rejected.", "warning");
+    await loadAdminPendingRequests();
+    updateAdminStats();
+  } catch(e) {
+    if (e.code === "permission-denied" || e.message.includes("Missing or insufficient permissions")) {
+      toast("❌ Permission denied — check your Firestore security rules.", "error");
+    } else {
+      toast("Error: "+e.message,"error");
+    }
+    btn.disabled = false;
+  }
+}
+window.adminRejectRequest = adminRejectRequest;
+
+// Blood type compatibility helper
+// donorCanDonateTo[donorBlood] = list of recipient blood types the donor can give to
+function isCompatible(needed, donorBlood) {
+  if (!needed || !donorBlood) return false;
+  const donorCanDonateTo = {
+    "O-":  ["O-","O+","A-","A+","B-","B+","AB-","AB+"],  // Universal donor
+    "O+":  ["O+","A+","B+","AB+"],
+    "A-":  ["A-","A+","AB-","AB+"],
+    "A+":  ["A+","AB+"],
+    "B-":  ["B-","B+","AB-","AB+"],
+    "B+":  ["B+","AB+"],
+    "AB-": ["AB-","AB+"],
+    "AB+": ["AB+"]                                        // Can only donate to AB+
+  };
+  return (donorCanDonateTo[donorBlood] || []).includes(needed);
+}
+
+// canDonorHelp: true if this donor's blood type can donate to the needed blood type
+function canDonorHelp(neededBlood, donorBlood) {
+  if (!neededBlood || !donorBlood) return false;
+  return isCompatible(neededBlood, donorBlood);
+}
+
+// Load donor health forms for admin review
+async function loadAdminForms() {
+  const list = document.getElementById("admin-forms-list");
+  if (!list) return;
+  list.innerHTML = `<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading…</div>`;
+  try {
+    if (!APP.firebaseReady || !db) { list.innerHTML = `<div class="empty-state">Firebase not connected.</div>`; return; }
+    const snap = await db.collection("bloodRequests").get();
+    const formsNeeded = snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.status==="form_submitted");
+    if (!formsNeeded.length) {
+      list.innerHTML = `<div class="empty-state"><i class="fas fa-check-circle" style="color:#2ECC71;"></i> No forms awaiting review.</div>`;
+      return;
+    }
+    // Load health form details for each
+    const cards = await Promise.all(formsNeeded.map(async r => {
+      let formData = null;
+      try {
+        const fsnap = await db.collection("bloodRequests").doc(r.id).collection("healthForm").get();
+        if (!fsnap.empty) formData = fsnap.docs[0].data();
+      } catch(_) {}
+      return renderAdminFormCard(r, formData);
+    }));
+    list.innerHTML = cards.join("");
+  } catch(e) {
+    list.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation" style="color:var(--red);"></i> Error: ${e.message}</div>`;
+  }
+}
+window.loadAdminForms = loadAdminForms;
+
+function renderAdminFormCard(r, form) {
+  const flagColors = { CLEAR:"#2ECC71", REVIEW:"#F39C12", HIGH_RISK:"#E8162B" };
+  const flagColor = flagColors[r.formFlag||"CLEAR"] || "#2ECC71";
+  return `<div class="admin-request-card" id="admin-form-${r.id}">
+    <div class="admin-card-header">
+      <div>
+        <span class="badge-blood-group">${r.donorBlood||"—"}</span>
+        <span style="font-weight:600;margin-left:10px;">${r.donorName||"Unknown Donor"}</span>
+      </div>
+      <span style="background:${flagColor}22;color:${flagColor};border:1px solid ${flagColor}55;padding:3px 12px;border-radius:20px;font-size:0.73rem;font-weight:700;">${r.formFlag||"CLEAR"}</span>
+    </div>
+    <div class="admin-card-meta">
+      <span><i class="fas fa-user"></i>Requester: ${r.requesterName||"—"}</span>
+      <span><i class="fas fa-tint"></i>Needs: ${r.requesterBlood||r.donorBlood||"—"}</span>
+      ${r.donorMobile?`<span><i class="fas fa-phone"></i>${r.donorMobile}</span>`:""}
+      ${r.donorEmail?`<span><i class="fas fa-envelope"></i>${r.donorEmail}</span>`:""}
+    </div>
+    ${form ? `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:14px;margin:12px 0;font-size:0.82rem;color:rgba(255,255,255,0.6);line-height:1.8;">
+      <b style="color:rgba(255,255,255,0.8);">Health Form Details:</b><br>
+      Age: ${form.age||"—"} &nbsp;|&nbsp; Weight: ${form.weight||"—"}kg &nbsp;|&nbsp; Gender: ${form.gender||"—"}<br>
+      Medications: ${form.medications||"—"} ${form.medicationDetails?`(${form.medicationDetails})`:""}  <br>
+      Conditions: ${form.conditions?.length?form.conditions.join(", "):"None"}<br>
+      Alcohol (24h): <span style="color:${form.alcoholLast24h==="Yes"?"#E8162B":"#2ECC71"};">${form.alcoholLast24h||"—"}</span> &nbsp;|&nbsp;
+      Fever (2wks): <span style="color:${form.feverLast2weeks==="Yes"?"#E8162B":"#2ECC71"};">${form.feverLast2weeks||"—"}</span>
+      ${form.lastDonation?`<br>Last donation: ${form.lastDonation}`:""}
+    </div>` : `<div style="font-size:0.8rem;color:rgba(255,255,255,0.3);margin:8px 0;">Form data not loaded.</div>`}
+    <div class="admin-actions">
+      <button class="btn-admin-approve" onclick="adminApproveForm('${r.id}',this)"><i class="fas fa-check"></i> Approve — Share Contact</button>
+      <button class="btn-admin-reject" onclick="adminRejectForm('${r.id}',this)"><i class="fas fa-times"></i> Reject Form</button>
+    </div>
+  </div>`;
+}
+
+async function adminApproveForm(reqId, btn) {
+  btn.disabled = true; btn.textContent = "Approving…";
+  try {
+    if (APP.firebaseReady && db) {
+      try {
+        await db.collection("bloodRequests").doc(reqId).update({
+          status: "form_approved",
+          formApprovedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          formApprovedBy: APP.user ? APP.user.uid : "admin"
+        });
+      } catch(_) {
+        await db.collection("bloodRequests").doc(reqId).set({
+          status: "form_approved",
+          formApprovedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          formApprovedBy: APP.user ? APP.user.uid : "admin"
+        }, { merge: true });
+      }
+    }
+    toast("✅ Form approved! Donor contact shared with requester.", "success");
+    const card = document.getElementById("admin-form-"+reqId);
+    if (card) { card.style.opacity="0.5"; card.style.pointerEvents="none"; }
+    await loadAdminForms();
+    updateAdminStats();
+  } catch(e) {
+    if (e.code === "permission-denied" || e.message.includes("Missing or insufficient permissions")) {
+      toast("❌ Permission denied — check your Firestore security rules.", "error");
+    } else {
+      toast("Error: "+e.message,"error");
+    }
+    btn.disabled=false; btn.innerHTML='<i class="fas fa-check"></i> Approve — Share Contact';
+  }
+}
+window.adminApproveForm = adminApproveForm;
+
+async function adminRejectForm(reqId, btn) {
+  const reason = prompt("Reason for form rejection:") || "Health form did not meet donation criteria";
+  if (reason === null) return; // cancelled
+  btn.disabled = true;
+  try {
+    if (APP.firebaseReady && db) {
+      try {
+        await db.collection("bloodRequests").doc(reqId).update({
+          status: "form_rejected",
+          formRejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          formRejectReason: reason
+        });
+      } catch(_) {
+        await db.collection("bloodRequests").doc(reqId).set({
+          status: "form_rejected",
+          formRejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          formRejectReason: reason
+        }, { merge: true });
+      }
+    }
+    toast("Form rejected.", "warning");
+    await loadAdminForms();
+    updateAdminStats();
+  } catch(e) {
+    if (e.code === "permission-denied" || e.message.includes("Missing or insufficient permissions")) {
+      toast("❌ Permission denied — check your Firestore security rules.", "error");
+    } else {
+      toast("Error: "+e.message,"error");
+    }
+    btn.disabled=false;
+  }
+}
+window.adminRejectForm = adminRejectForm;
+
+// View document
+async function viewDocument(reqId, docName) {
+  const modal = document.getElementById("doc-view-modal");
+  const content = document.getElementById("doc-view-content");
+  const ext = (docName || "").split(".").pop().toLowerCase();
+  const isImage = ["jpg","jpeg","png","gif","webp"].includes(ext);
+  const isPDF   = ext === "pdf";
+
+  modal.classList.add("show");
+  content.innerHTML = `<div style="padding:30px 0;"><i class="fas fa-spinner fa-spin" style="font-size:2rem;color:#3498DB;display:block;margin-bottom:14px;"></i><p style="color:rgba(255,255,255,0.5);font-size:0.88rem;">Loading document...</p></div>`;
+
+  try {
+    let docData = null, docType = null;
+
+    if (APP.firebaseReady && db && reqId) {
+      try {
+        const snap = await db.collection("requests").doc(reqId).get();
+        if (snap.exists && snap.data().documentData) {
+          docData = snap.data().documentData;
+          docType = snap.data().documentType || (isPDF ? "application/pdf" : isImage ? "image/jpeg" : "application/octet-stream");
+        }
+      } catch(_) {}
+
+      if (!docData) {
+        try {
+          const snap2 = await db.collection("bloodRequests").doc(reqId).get();
+          if (snap2.exists && snap2.data().documentData) {
+            docData = snap2.data().documentData;
+            docType = snap2.data().documentType || "application/octet-stream";
+          }
+        } catch(_) {}
+      }
+    }
+
+    if (docData) {
+      const dataURL = "data:" + docType + ";base64," + docData;
+      if (isImage) {
+        content.innerHTML = `
+          <p style="font-weight:600;font-size:1rem;margin-bottom:12px;">${docName}</p>
+          <img src="${dataURL}" alt="${docName}" style="max-width:100%;max-height:420px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);object-fit:contain;display:block;margin:0 auto 16px;">
+          <a href="${dataURL}" download="${docName}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(52,152,219,0.15);border:1px solid rgba(52,152,219,0.4);color:#3498DB;padding:8px 20px;border-radius:8px;font-size:0.85rem;font-weight:600;text-decoration:none;">
+            <i class="fas fa-download"></i> Download Image
+          </a>`;
+      } else if (isPDF) {
+        const byteChars = atob(docData);
+        const byteArr = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+        const blob = new Blob([byteArr], { type: "application/pdf" });
+        const blobURL = URL.createObjectURL(blob);
+        content.innerHTML = `
+          <p style="font-weight:600;font-size:1rem;margin-bottom:12px;">${docName}</p>
+          <iframe src="${blobURL}" style="width:100%;height:380px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:#fff;"></iframe>
+          <div style="margin-top:12px;">
+            <a href="${blobURL}" download="${docName}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(52,152,219,0.15);border:1px solid rgba(52,152,219,0.4);color:#3498DB;padding:8px 20px;border-radius:8px;font-size:0.85rem;font-weight:600;text-decoration:none;">
+              <i class="fas fa-download"></i> Download PDF
+            </a>
+          </div>`;
+      } else {
+        const byteChars = atob(docData);
+        const byteArr = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+        const blob = new Blob([byteArr], { type: docType });
+        const blobURL = URL.createObjectURL(blob);
+        content.innerHTML = `
+          <i class="fas fa-file-alt" style="font-size:3rem;color:#3498DB;display:block;margin-bottom:16px;"></i>
+          <p style="font-weight:600;font-size:1rem;margin-bottom:8px;">${docName}</p>
+          <p style="font-size:0.82rem;color:rgba(255,255,255,0.45);margin-bottom:20px;">This file type cannot be previewed inline.</p>
+          <a href="${blobURL}" download="${docName}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(52,152,219,0.15);border:1px solid rgba(52,152,219,0.4);color:#3498DB;padding:8px 20px;border-radius:8px;font-size:0.85rem;font-weight:600;text-decoration:none;">
+            <i class="fas fa-download"></i> Download File
+          </a>`;
+      }
+    } else {
+      const iconClass = isPDF ? "fa-file-pdf" : isImage ? "fa-file-image" : "fa-file-medical";
+      content.innerHTML = `
+        <i class="fas ${iconClass}" style="font-size:3rem;color:#3498DB;display:block;margin-bottom:16px;"></i>
+        <p style="font-weight:600;font-size:1rem;margin-bottom:8px;">${docName || "Document"}</p>
+        <p style="font-size:0.82rem;color:rgba(255,255,255,0.45);line-height:1.7;">
+          Document metadata found but file data is not stored inline.<br>
+          <span style="color:rgba(255,255,255,0.28);font-size:0.76rem;">(Files over 500KB are stored as metadata only. Re-upload a smaller file or integrate Firebase Storage for full support.)</span>
+        </p>`;
+    }
+  } catch(e) {
+    content.innerHTML = `
+      <i class="fas fa-triangle-exclamation" style="font-size:2.5rem;color:#E8162B;display:block;margin-bottom:14px;"></i>
+      <p style="color:rgba(255,255,255,0.6);font-size:0.88rem;">Failed to load document: ${e.message}</p>`;
+  }
+}
+window.viewDocument = viewDocument;
+
+// ── Poll for unread notifications (badge dot) ─────────────────
+async function pollNotifBadge() {
+  if (!APP.user || !APP.firebaseReady || !db) return;
+  try {
+    const uid = APP.user.uid;
+    const q1 = await db.collection("bloodRequests").where("donorUid","==",uid).get();
+    const hasPending = q1.docs.some(d => ["pending","donor_accepted"].includes(d.data().status));
+    const q2 = await db.collection("bloodRequests").where("requesterUid","==",uid).get();
+    const hasUnseen = q2.docs.some(d => ["form_approved","accepted","sent_to_donors"].includes(d.data().status) && !d.data().seen);
+    const dot = document.getElementById("notif-dot");
+    if (dot) dot.classList.toggle("show", hasPending || hasUnseen);
+  } catch(_) {}
+}
+
+// ── Clear the red dot when user opens Notifications ──────────
+async function clearNotifBadge() {
+  const dot = document.getElementById("notif-dot");
+  if (dot) dot.classList.remove("show");
+  if (!APP.user || !APP.firebaseReady || !db) return;
+  try {
+    const uid = APP.user.uid;
+    const snap = await db.collection("bloodRequests").where("requesterUid","==",uid).get();
+    const toMark = snap.docs.filter(d => ["form_approved","accepted","sent_to_donors"].includes(d.data().status) && !d.data().seen);
+    if (toMark.length) {
+      const batch = db.batch();
+      toMark.forEach(d => batch.update(d.ref, {seen:true}));
+      await batch.commit();
+    }
+  } catch(_) {}
+}
+
+async function initMainMap() {
+  const el = document.getElementById("map-container");
+  if(!el) return;
+  if(mainMap){mainMap.remove();mainMap=null;}
+
+  let centre=[17.4126,78.4471];
+  if(!userLatLng) {
+    try{
+      const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));
+      userLatLng={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    }catch(_){}
+  }
+  if(userLatLng) centre=[userLatLng.lat,userLatLng.lng];
+
+  mainMap = L.map("map-container",{zoomControl:true}).setView(centre,12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:18}).addTo(mainMap);
+
+  if(userLatLng) {
+    L.marker([userLatLng.lat,userLatLng.lng],{icon:makeUserIcon(),zIndexOffset:1000})
+     .addTo(mainMap).bindPopup("<b style='color:#2ECC71'>📍 Your Location</b>");
+  }
+
+  // Fetch ALL registered donors (available=true) from Firestore
+  // lat/lng on each user doc = their LATEST sign-in location (updated on every login)
+  let donors = [...MOCK_DONORS];
+  if(APP.firebaseReady && db){
+    try{
+      const snap = await db.collection("users").where("available","==",true).get();
+      const fromDB = snap.docs.map(d=>({uid:d.id,...d.data()}));
+      if(fromDB.length) donors = fromDB;
+    }catch(_){}
+  }
+
+  // Only place donors with a REAL lat/lng (saved on sign-in) — no fake coordinates
+  const donorsWithLocation    = donors.filter(d => d.lat && d.lng);
+  const donorsWithoutLocation = donors.filter(d => !d.lat || !d.lng);
+
+  donorsWithLocation.forEach(d => {
+    const dist = userLatLng ? ` · ${haversine(userLatLng.lat,userLatLng.lng,d.lat,d.lng).toFixed(1)} km` : "";
+    L.marker([d.lat, d.lng], {icon: makeDropIcon(d.blood)})
+     .addTo(mainMap)
+     .bindPopup(`<div style="font-family:sans-serif;min-width:140px;">
+       <b style="font-size:1rem;">${d.name}</b><br>
+       <span style="color:${bloodColor(d.blood)};font-weight:700;">${d.blood}</span>
+       ${d.area ? `<br><small>📍 ${d.area}${dist}</small>` : ""}
+       <br><small style="color:#2ECC71;">✅ Available to Donate</small>
+     </div>`);
+  });
+
+  // Count
+  const cntEl = document.getElementById("map-donor-count");
+  if(cntEl) cntEl.textContent = donorsWithLocation.length +
+    (donorsWithoutLocation.length ? ` (+${donorsWithoutLocation.length} location pending)` : "");
+
+  const legEl = document.getElementById("map-legend");
+  if(legEl){
+    const groups = [...new Set(donorsWithLocation.map(d=>d.blood).filter(Boolean))];
+    legEl.innerHTML = groups.map(bg=>`<span style="display:flex;align-items:center;gap:5px;font-size:0.78rem;color:rgba(255,255,255,0.6);">
+      <span style="width:11px;height:11px;border-radius:50%;background:${bloodColor(bg)};display:inline-block;flex-shrink:0;"></span>${bg}
+    </span>`).join("");
+    // Show note if some donors have no location yet
+    if(donorsWithoutLocation.length) {
+      legEl.innerHTML += `<span style="font-size:0.75rem;color:rgba(255,255,255,0.35);display:block;margin-top:6px;">
+        <i class="fas fa-circle-info" style="color:#F39C12;margin-right:4px;"></i>
+        ${donorsWithoutLocation.length} donor(s) registered but location not yet captured (they need to sign in and allow location).
+      </span>`;
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SEARCH MAP
+// ════════════════════════════════════════════════════════════════
+function initSearchMap(donors, radiusKm) {
+  const el=document.getElementById("search-map-container");
+  if(!el) return;
+  if(searchMap){searchMap.remove();searchMap=null;}
+
+  const centre=userLatLng?[userLatLng.lat,userLatLng.lng]:[17.4126,78.4471];
+  searchMap=L.map("search-map-container").setView(centre,12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(searchMap);
+
+  if(userLatLng){
+    L.marker(centre,{icon:makeUserIcon(),zIndexOffset:1000}).addTo(searchMap).bindPopup("<b style='color:#2ECC71'>📍 Your Location</b>");
+    if(radiusKm){
+      L.circle(centre,{radius:radiusKm*1000,color:"#E8162B",fillColor:"rgba(232,22,43,0.06)",fillOpacity:1,weight:2,dashArray:"6 4"}).addTo(searchMap);
+    }
+  }
+
+  if(!donors||!donors.length) return;
+
+  donors.forEach(d=>{
+    const dist=userLatLng?` · ${haversine(userLatLng.lat,userLatLng.lng,d.lat,d.lng).toFixed(1)} km`:"";
+    L.marker([d.lat,d.lng],{icon:makeDropIcon(d.blood)})
+     .addTo(searchMap)
+     .bindPopup(`<div style="font-family:sans-serif;"><b>${d.name}</b><br><span style="color:${bloodColor(d.blood)};font-weight:700;">${d.blood}</span>${d.area?`<br><small>📍 ${d.area}${dist}</small>`:""}</div>`);
+  });
+
+  const bounds=L.latLngBounds(donors.map(d=>[d.lat,d.lng]));
+  if(userLatLng) bounds.extend(centre);
+  searchMap.fitBounds(bounds,{padding:[40,40]});
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FEEDBACK
+// ════════════════════════════════════════════════════════════════
+async function submitFeedback() {
+  const msg=document.getElementById("fb-msg").value.trim();
+  if(!msg){setErr("err-fb",true);toast("Please write your feedback","error");return;}
+  setErr("err-fb",false);
+  if(APP.firebaseReady&&db){
+    try{await db.collection("feedback").add({uid:APP.user?.uid||"anon",message:msg,rating:APP.rating,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(_){}
+  }
+  document.getElementById("fb-msg").value="";
+  document.querySelectorAll("#stars .star").forEach(s=>s.classList.remove("active"));
+  APP.rating=0;
+  showPopup("📨","Feedback Received!","Thank you for helping us improve BloodLink!","Back to Home",()=>showDash("home"));
+}
+function setRating(n){
+  APP.rating=n;
+  document.querySelectorAll("#stars .star").forEach((s,i)=>s.classList.toggle("active",i<n));
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FIREBASE ERROR MAP
+// ════════════════════════════════════════════════════════════════
+function fbErr(code){
+  return {"auth/email-already-in-use":"⚠️ Email already registered — try signing in.","auth/invalid-email":"⚠️ Invalid email address.","auth/weak-password":"⚠️ Password must be at least 6 characters.","auth/user-not-found":"⚠️ No account found with that email.","auth/wrong-password":"⚠️ Incorrect password.","auth/too-many-requests":"⚠️ Too many attempts — try again later.","auth/network-request-failed":"⚠️ Network error — check your connection.","auth/invalid-credential":"⚠️ Invalid email or password."}[code]||null;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+//  LOCATION CAPTURE — called after login & register
+//  Saves lat/lng to Firestore so live map shows latest sign-in location
+// ════════════════════════════════════════════════════════════════
+async function captureAndSaveLocation(uid) {
+  if (!navigator.geolocation) {
+    toast("Location not supported by this browser.", "warning");
+    return;
+  }
+  // Show a toast so the user knows we are asking for location
+  toast("📍 Requesting your location to update the live map…", "success");
+  try {
+    const pos = await new Promise((res, rej) =>
+      navigator.geolocation.getCurrentPosition(res, rej, {
+        timeout: 15000,
+        maximumAge: 0,
+        enableHighAccuracy: true
+      })
+    );
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    // Update in-memory userLatLng so maps use it immediately
+    userLatLng = { lat, lng };
+    // Persist to Firestore — overwrites previous location each sign-in
+    if (APP.firebaseReady && db && uid) {
+      const locData = {
+        lat,
+        lng,
+        lastLocationAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      try {
+        await db.collection("users").doc(uid).update(locData);
+      } catch(_) {
+        try {
+          await db.collection("users").doc(uid).set(locData, { merge: true });
+        } catch(_) {}
+      }
+      if (APP.user) { APP.user.lat = lat; APP.user.lng = lng; }
+    }
+    toast("📍 Location saved — live map updated!", "success");
+  } catch(err) {
+    if (err.code === 1) {
+      // PERMISSION_DENIED
+      toast("Location permission denied. Enable location in browser settings for accurate map placement.", "warning");
+    } else {
+      toast("Could not get location. Map will use previous location if available.", "warning");
+    }
+  }
+}
+
+initFirebase();
+startFallingDrops();
+</script>
+</body>
+</html>
